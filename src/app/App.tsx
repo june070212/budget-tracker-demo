@@ -13,23 +13,42 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 
 function LaterRoute({ title }: { title: string }) {
   const location = useLocation();
-  return <section className="empty-overview" aria-labelledby="page-title"><p className="eyebrow">Budget Tracker</p><h1 id="page-title">{title}</h1><p className="page-lede">This part of your budget tracker will be added in a later update.</p><p className="route-note">Your records remain stored only in this browser profile.</p><a className="text-button" href="/">Back to overview</a><span className="sr-only">Current route: {location.pathname}</span></section>;
+  return (
+    <section className="empty-overview" aria-labelledby="page-title">
+      <p className="eyebrow">Budget Tracker</p>
+      <h1 id="page-title">{title}</h1>
+      <p className="page-lede">This part of your budget tracker will be added in a later update.</p>
+      <p className="route-note">Your records remain stored only in this browser profile.</p>
+      <a className="text-button" href="/">
+        Back to overview
+      </a>
+      <span className="sr-only">Current route: {location.pathname}</span>
+    </section>
+  );
 }
 
-function MissingRoute() { return <LaterRoute title="Page not found" />; }
+function MissingRoute() {
+  return <LaterRoute title="Page not found" />;
+}
 
 function makeRouter(settings: Settings | undefined, complete: () => void) {
   return createBrowserRouter([
-    { path: '/setup', element: settings ? <Navigate to="/" replace /> : <SetupPage onCompleted={complete} /> },
-    { element: settings ? <AppLayout /> : <Navigate to="/setup" replace />, children: [
-      { path: '/', element: <SummaryPage /> },
-      { path: '/summary', element: <Navigate to="/" replace /> },
-      { path: '/transactions', element: <TransactionsPage /> },
-      { path: '/budgets', element: <BudgetsPage /> },
-      { path: '/reports', element: <ReportsPage /> },
-      { path: '/settings', element: <SettingsPage /> },
-      { path: '*', element: <MissingRoute /> },
-    ] },
+    {
+      path: '/setup',
+      element: settings ? <Navigate to="/" replace /> : <SetupPage onCompleted={complete} />,
+    },
+    {
+      element: settings ? <AppLayout /> : <Navigate to="/setup" replace />,
+      children: [
+        { path: '/', element: <SummaryPage /> },
+        { path: '/summary', element: <Navigate to="/" replace /> },
+        { path: '/transactions', element: <TransactionsPage /> },
+        { path: '/budgets', element: <BudgetsPage /> },
+        { path: '/reports', element: <ReportsPage /> },
+        { path: '/settings', element: <SettingsPage /> },
+        { path: '*', element: <MissingRoute /> },
+      ],
+    },
   ]);
 }
 
@@ -50,13 +69,39 @@ export function App() {
       setSettings(result.settings);
       setReady(!result.failure);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [attempt]);
 
   if (!ready) {
-    if (failure === 'bigint') return <main className="fatal-screen"><ErrorPanel title="This browser can’t handle exact money amounts">Budget Tracker needs BigInt support to store and calculate money without rounding. Update your browser to continue.</ErrorPanel></main>;
-    if (failure === 'storage') return <main className="fatal-screen"><ErrorPanel title="Browser storage isn’t available" onRetry={() => setAttempt((value) => value + 1)}>Nothing has been saved. Allow this site to use browser storage, then try again.</ErrorPanel></main>;
+    if (failure === 'bigint')
+      return (
+        <main className="fatal-screen">
+          <ErrorPanel title="This browser can’t handle exact money amounts">
+            Budget Tracker needs BigInt support to store and calculate money without rounding.
+            Update your browser to continue.
+          </ErrorPanel>
+        </main>
+      );
+    if (failure === 'storage')
+      return (
+        <main className="fatal-screen">
+          <ErrorPanel
+            title="Browser storage isn’t available"
+            onRetry={() => setAttempt((value) => value + 1)}
+          >
+            Nothing has been saved. Allow this site to use browser storage, then try again.
+          </ErrorPanel>
+        </main>
+      );
     return <Loading />;
   }
-  return <RouterProvider router={makeRouter(settings, () => { void initializeLocalData().then((result) => setSettings(result.settings)); })} />;
+  return (
+    <RouterProvider
+      router={makeRouter(settings, () => {
+        void initializeLocalData().then((result) => setSettings(result.settings));
+      })}
+    />
+  );
 }

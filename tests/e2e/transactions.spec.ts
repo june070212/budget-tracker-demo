@@ -2,11 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startApp(page: Page) {
   await page.goto('/');
-  if (await page.getByRole('searchbox', { name: 'Currency' }).count()) {
-    await page.getByRole('searchbox', { name: 'Currency' }).fill('USD');
-    await page.getByRole('button', { name: /Start tracking/ }).click();
-  }
-  await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible();
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
+  await page.getByRole('button', { name: /Start tracking/ }).click();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Transactions', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
 }
 
 function nextLeapDay() {
@@ -15,13 +18,21 @@ function nextLeapDay() {
   return { leapDate: `${year}-02-29`, followingDate: `${year}-03-01`, year };
 }
 
-async function createTransaction(page: Page, amount: string, date?: string, kind: 'expense' | 'income' = 'expense') {
+async function createTransaction(
+  page: Page,
+  amount: string,
+  date?: string,
+  kind: 'expense' | 'income' = 'expense',
+) {
   const add = page.getByRole('button', { name: /Add transaction/ }).first();
   await add.click();
   if (kind === 'income') await page.getByRole('button', { name: 'Income', exact: true }).click();
   await page.getByLabel('Amount').fill(amount);
   if (date) await page.getByLabel('Date').fill(date);
-  await page.getByLabel('Category').selectOption(kind === 'income' ? 'salary' : 'food');
+  await page
+    .getByRole('dialog')
+    .getByLabel('Category')
+    .selectOption(kind === 'income' ? 'salary' : 'food');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.getByRole('status')).toContainText('Transaction saved');
 }
@@ -55,14 +66,67 @@ test('creates, moves between months, survives reload and confirms deletion', asy
   await expect(page.getByText('No transactions yet')).toBeVisible();
 });
 
-test('filters income and expenses and exports exact bigint minor-unit strings', async ({ page }) => {
+for (const { currency, amount, expected } of [
+  { currency: 'JPY', amount: '123', expected: '123' },
+  { currency: 'USD', amount: '123.4', expected: '123.40' },
+  { currency: 'KWD', amount: '123.004', expected: '123.004' },
+]) {
+  test(`editing a ${currency} transaction preserves its exact amount`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Currency', { exact: true }).fill(currency);
+    await page.getByRole('button', { name: /Start tracking/ }).click();
+    await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
+    await page.goto('/transactions');
+    await createTransaction(page, amount);
+    await page.getByRole('button', { name: /Edit Food transaction/ }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue(expected);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('status')).toContainText('Transaction saved');
+    await page.getByRole('button', { name: /Edit Food transaction/ }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue(expected);
+  });
+}
+
+test('exports exact stored transaction and budget amounts', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
+  await page.getByRole('button', { name: /Start tracking/ }).click();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
+  await page.goto('/transactions');
+  await createTransaction(page, '9007199254740993.12');
+  await page.goto('/budgets');
+  await page
+    .locator('[aria-labelledby="budget-food"]')
+    .getByRole('button', { name: 'Set limit' })
+    .click();
+  await page.getByLabel('Monthly limit (USD)').fill('9007199254740993.13');
+  await page.getByRole('button', { name: 'Save limit' }).click();
+  await expect(page.getByText('Food budget saved')).toBeVisible();
+  await page.goto('/transactions');
+  const downloadWait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const stream = await (await downloadWait).createReadStream();
+  if (!stream) throw new Error('Expected the browser to provide the exported file.');
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+    transactions: Array<{ amountMinor: string }>;
+    budgets: Array<{ amountMinor: string }>;
+  };
+  expect(payload.transactions[0].amountMinor).toBe('900719925474099312');
+  expect(payload.budgets[0].amountMinor).toBe('900719925474099313');
+});
+
+test('filters income and expenses and exports exact bigint minor-unit strings', async ({
+  page,
+}) => {
   await startApp(page);
   await createTransaction(page, '999999999999999999.99');
   await createTransaction(page, '750.00', undefined, 'income');
   await expect(page.getByText('2 transactions in')).toBeVisible();
   await page.getByLabel('Type').selectOption('expense');
   await expect(page.getByText('1 transaction in')).toBeVisible();
-  await page.getByLabel('Category').selectOption('food');
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('food');
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByText('2 transactions in')).toBeVisible();
@@ -74,26 +138,39 @@ test('filters income and expenses and exports exact bigint minor-unit strings', 
   if (!stream) throw new Error('Expected the browser to provide the exported file.');
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-  const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { transactions: Array<{ amountMinor: string }> };
-  expect(payload.transactions.find((item) => item.amountMinor.length > 10)?.amountMinor).toBe('99999999999999999999');
+  const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+    transactions: Array<{ amountMinor: string }>;
+  };
+  expect(payload.transactions.find((item) => item.amountMinor.length > 10)?.amountMinor).toBe(
+    '99999999999999999999',
+  );
 });
 
 test('paginates transaction history without dropping rows', async ({ page }) => {
   test.setTimeout(90_000);
   await startApp(page);
   for (let count = 0; count < 21; count += 1) {
-    await page.getByRole('button', { name: /Add transaction/ }).first().click();
+    await page
+      .getByRole('button', { name: /Add transaction/ })
+      .first()
+      .click();
     await page.getByLabel('Amount').fill(`${count + 1}.00`);
     await page.getByRole('button', { name: 'Save transaction' }).click();
   }
   await expect(page.getByText('Page 1 of 2')).toBeVisible();
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(20);
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page
+    .getByRole('navigation', { name: 'Transaction pages' })
+    .getByRole('button', { name: 'Next', exact: true })
+    .click();
   await expect(page.getByText('Page 2 of 2')).toBeVisible();
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(1);
 });
 
-test('a stale edit from another tab is rejected without losing the user’s changes', async ({ page, context }) => {
+test('a stale edit from another tab is rejected without losing the user’s changes', async ({
+  page,
+  context,
+}) => {
   await startApp(page);
   await createTransaction(page, '18.50');
   const secondTab = await context.newPage();
@@ -111,14 +188,19 @@ test('a stale edit from another tab is rejected without losing the user’s chan
   await expect(secondTab.getByLabel('Note')).toHaveValue('Unsaved competing change');
 });
 
-test('keeps entered financial values out of the URL, console and network requests', async ({ page }) => {
+test('keeps entered financial values out of the URL, console and network requests', async ({
+  page,
+}) => {
   await startApp(page);
   const privateMarker = 'private-transaction-marker-7129';
   const requests: string[] = [];
   const consoleOutput: string[] = [];
   page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
   page.on('console', (message) => consoleOutput.push(message.text()));
-  await page.getByRole('button', { name: /Add transaction/ }).first().click();
+  await page
+    .getByRole('button', { name: /Add transaction/ })
+    .first()
+    .click();
   await page.getByLabel('Amount').fill('1234.56');
   await page.getByLabel('Note').fill(privateMarker);
   await page.getByRole('button', { name: 'Save transaction' }).click();
@@ -136,7 +218,10 @@ test('keeps entered financial values out of the URL, console and network request
 
 test('shows an accessible amount error and keeps the entry form open', async ({ page }) => {
   await startApp(page);
-  await page.getByRole('button', { name: /Add transaction/ }).first().click();
+  await page
+    .getByRole('button', { name: /Add transaction/ })
+    .first()
+    .click();
   await page.getByLabel('Amount').fill('2.001');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.getByRole('alert')).toContainText('decimal places');
@@ -149,6 +234,9 @@ test('prepared users can save within 60 seconds at a 390px mobile viewport', asy
   const started = Date.now();
   await createTransaction(page, '25.50');
   expect(Date.now() - started).toBeLessThan(60_000);
-  const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+  const dimensions = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
 });

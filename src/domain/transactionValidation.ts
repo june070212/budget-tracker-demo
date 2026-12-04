@@ -14,7 +14,11 @@ export interface TransactionInput {
 
 export type TransactionFieldErrors = Partial<Record<keyof TransactionInput, string>>;
 
-export function validateTransactionInput(input: TransactionInput, categories: Category[], currency: string): TransactionFieldErrors {
+export function validateTransactionInput(
+  input: TransactionInput,
+  categories: Category[],
+  currency: string,
+): TransactionFieldErrors {
   const errors: TransactionFieldErrors = {};
   try {
     if (!input.amount.trim()) throw new Error('Enter an amount.');
@@ -24,12 +28,14 @@ export function validateTransactionInput(input: TransactionInput, categories: Ca
     errors.amount = error instanceof Error ? error.message : 'Enter a valid amount.';
   }
   if (!input.categoryId) errors.categoryId = 'Choose a category.';
-  else if (!categories.some((category) => category.id === input.categoryId && category.kind === input.kind)) {
+  else if (
+    !categories.some((category) => category.id === input.categoryId && category.kind === input.kind)
+  ) {
     errors.categoryId = 'Choose a category for this transaction type.';
   }
   if (!input.date) errors.date = 'Choose a date.';
   else if (!isValidDate(input.date)) errors.date = 'Enter a valid calendar date.';
-  if (input.note.length > TRANSACTION_NOTE_LIMIT) errors.note = `Note must be ${TRANSACTION_NOTE_LIMIT} characters or fewer.`;
+  if (input.note.length > TRANSACTION_NOTE_LIMIT)
+    errors.note = `Note must be ${TRANSACTION_NOTE_LIMIT} characters or fewer.`;
   return errors;
 }
-

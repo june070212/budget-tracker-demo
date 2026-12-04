@@ -16,14 +16,21 @@ export class BudgetDatabase extends Dexie {
       transactions: 'id, date, categoryId, kind, [date+categoryId]',
       budgets: 'id, month, categoryId, &[month+categoryId]',
     });
-    this.version(2).stores({
-      settings: 'id',
-      categories: 'id, kind, sortOrder',
-      transactions: 'id, date, categoryId, kind, [date+categoryId]',
-      budgets: 'id, month, categoryId, &[month+categoryId]',
-    }).upgrade((transaction) => transaction.table('transactions').toCollection().modify((record: { revision?: number }) => {
-      record.revision ??= 1;
-    }));
+    this.version(2)
+      .stores({
+        settings: 'id',
+        categories: 'id, kind, sortOrder',
+        transactions: 'id, date, categoryId, kind, [date+categoryId]',
+        budgets: 'id, month, categoryId, &[month+categoryId]',
+      })
+      .upgrade((transaction) =>
+        transaction
+          .table('transactions')
+          .toCollection()
+          .modify((record: { revision?: number }) => {
+            record.revision ??= 1;
+          }),
+      );
   }
 }
 

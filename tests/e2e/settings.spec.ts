@@ -2,13 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startApp(page: Page) {
   await page.goto('/');
-  await page.getByRole('searchbox', { name: 'Currency' }).fill('USD');
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
   await page.getByLabel('Number and date format').selectOption('en-US');
   await page.getByRole('button', { name: /Start tracking/ }).click();
-  await expect(page.getByRole('heading', { name: 'Your monthly overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
 }
 
-test('settings explain browser-local storage and prepare a private JSON download', async ({ page }) => {
+test('settings explain browser-local storage and prepare a private JSON download', async ({
+  page,
+}) => {
   await startApp(page);
   await page.goto('/settings');
   await expect(page.getByText('Saved in this browser only')).toBeVisible();
@@ -25,7 +27,9 @@ test('export failure shows a retry action and does not erase browser data', asyn
   await startApp(page);
   await page.goto('/settings');
   await page.evaluate(() => {
-    URL.createObjectURL = () => { throw new Error('synthetic download failure'); };
+    URL.createObjectURL = () => {
+      throw new Error('synthetic download failure');
+    };
   });
   await page.getByRole('button', { name: 'Export JSON' }).click();
   await expect(page.getByRole('alert')).toContainText('Export could not be prepared');
@@ -43,8 +47,12 @@ test('currency selection locks when a monthly budget exists', async ({ page }) =
     });
     const transaction = database.transaction('budgets', 'readwrite');
     transaction.objectStore('budgets').put({
-      id: '2026-11:food', month: '2026-11', categoryId: 'food', amountMinor: '10000',
-      createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z',
+      id: '2026-11:food',
+      month: '2026-11',
+      categoryId: 'food',
+      amountMinor: '10000',
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-01T00:00:00.000Z',
     });
     await new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve();
@@ -55,15 +63,20 @@ test('currency selection locks when a monthly budget exists', async ({ page }) =
   });
   await page.goto('/settings');
   await expect(page.getByLabel('Budget currency')).toBeDisabled();
-  await expect(page.getByText(/Currency is locked after a transaction or monthly budget/i)).toBeVisible();
+  await expect(
+    page.getByText(/Currency is locked after a transaction or monthly budget/i),
+  ).toBeVisible();
   await expect(page.getByText(/No conversion is performed/i).first()).toBeVisible();
 });
 
-test('typed erase confirms once and resets another open tab without sharing records', async ({ context, page }) => {
+test('typed erase confirms once and resets another open tab without sharing records', async ({
+  context,
+  page,
+}) => {
   await startApp(page);
   const secondTab = await context.newPage();
   await secondTab.goto('/');
-  await expect(secondTab.getByRole('heading', { name: 'Your monthly overview' })).toBeVisible();
+  await expect(secondTab.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Erase all local data' }).click();
   const dialog = page.getByRole('dialog', { name: 'Erase all local data?' });

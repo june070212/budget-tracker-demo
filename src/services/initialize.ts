@@ -4,11 +4,17 @@ import type { Settings } from '../domain/models';
 
 export type InitializationFailure = 'bigint' | 'storage';
 
-let initializationInFlight: Promise<{ failure?: InitializationFailure; settings?: Settings }> | undefined;
+let initializationInFlight:
+  Promise<{ failure?: InitializationFailure; settings?: Settings }> | undefined;
 
-export function initializeLocalData(): Promise<{ failure?: InitializationFailure; settings?: Settings }> {
+export function initializeLocalData(): Promise<{
+  failure?: InitializationFailure;
+  settings?: Settings;
+}> {
   if (initializationInFlight) return initializationInFlight;
-  initializationInFlight = initializeOnce().finally(() => { initializationInFlight = undefined; });
+  initializationInFlight = initializeOnce().finally(() => {
+    initializationInFlight = undefined;
+  });
   return initializationInFlight;
 }
 

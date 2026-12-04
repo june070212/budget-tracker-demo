@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { currentMonth, isValidDate, isValidMonth, monthBounds, monthForDate, shiftMonth } from '../../src/domain/dates';
+import {
+  currentMonth,
+  isValidDate,
+  isValidMonth,
+  monthBounds,
+  monthForDate,
+  shiftMonth,
+} from '../../src/domain/dates';
 
 describe('calendar helpers', () => {
   it('validates local calendar dates including leap days', () => {

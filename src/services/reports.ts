@@ -2,7 +2,12 @@ import { db } from '../data/db';
 import { decodeBudget, decodeTransaction } from '../data/records';
 import type { CategoryBudget, Category, Transaction } from '../domain/models';
 import { calculateBudgetProgress, type CategoryBudgetProgress } from '../domain/budgets';
-import { calculateMonthlyReport, calculateMonthlySeries, type MonthlyReport, type MonthlySeriesPoint } from '../domain/reports';
+import {
+  calculateMonthlyReport,
+  calculateMonthlySeries,
+  type MonthlyReport,
+  type MonthlySeriesPoint,
+} from '../domain/reports';
 import { isValidMonth } from '../domain/dates';
 
 export interface ReportSnapshot {
@@ -17,8 +22,16 @@ export interface ReportSnapshot {
 export async function getReportSnapshot(month: string): Promise<ReportSnapshot> {
   if (!isValidMonth(month)) throw new Error('Month must be a valid YYYY-MM value.');
   const [storedCategories, storedBudgets, storedTransactions] = await db.transaction(
-    'r', db.categories, db.budgets, db.transactions,
-    () => Promise.all([db.categories.orderBy('sortOrder').toArray(), db.budgets.toArray(), db.transactions.toArray()]),
+    'r',
+    db.categories,
+    db.budgets,
+    db.transactions,
+    () =>
+      Promise.all([
+        db.categories.orderBy('sortOrder').toArray(),
+        db.budgets.toArray(),
+        db.transactions.toArray(),
+      ]),
   );
   const transactions = storedTransactions.map(decodeTransaction);
   const budgets: CategoryBudget[] = storedBudgets.map(decodeBudget);

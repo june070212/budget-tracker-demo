@@ -18,7 +18,7 @@ test('application services persist exact financial records in native browser Ind
     .first()
     .click();
   await page.getByLabel('Amount').fill('1234.56');
-  await page.getByLabel('Category').selectOption('food');
+  await page.getByRole('dialog').getByLabel('Category').selectOption('food');
   await page.getByLabel('Note').fill('integration test private note');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.getByRole('status')).toContainText('Transaction saved');

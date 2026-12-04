@@ -123,7 +123,7 @@ test('filters income and expenses and exports exact bigint minor-unit strings', 
   await expect(page.getByText('2 transactions in')).toBeVisible();
   await page.getByLabel('Type').selectOption('expense');
   await expect(page.getByText('1 transaction in')).toBeVisible();
-  await page.getByLabel('Category').selectOption('food');
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('food');
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByText('2 transactions in')).toBeVisible();

@@ -53,7 +53,7 @@ test('refreshes spent progress from transactions and starts each month without i
     .first()
     .click();
   await page.getByLabel('Amount').fill('80.00');
-  await page.getByLabel('Category').selectOption('food');
+  await page.getByRole('dialog').getByLabel('Category').selectOption('food');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await page.getByRole('link', { name: 'Budgets' }).click();
   await expect(
@@ -88,7 +88,7 @@ test('another tab receives progress updates after transaction create, edit and d
     .first()
     .click();
   await page.getByLabel('Amount').fill('80.00');
-  await page.getByLabel('Category').selectOption('food');
+  await page.getByRole('dialog').getByLabel('Category').selectOption('food');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(otherFood.getByText('Approaching limit')).toBeVisible();
   await expect(otherFood.getByText('$80.00')).toBeVisible();

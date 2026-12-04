@@ -24,6 +24,7 @@ async function addTransaction(
     await page.getByRole('button', { name: 'Income', exact: true }).click();
   await page.getByLabel('Amount').fill(amount);
   await page
+    .getByRole('dialog')
     .getByLabel('Category')
     .selectOption(options.category ?? (options.kind === 'income' ? 'salary' : 'food'));
   if (options.date) await page.getByLabel('Date').fill(options.date);

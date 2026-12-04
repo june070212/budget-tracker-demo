@@ -75,7 +75,7 @@ export function BudgetsPage() {
     setAmount(item.budget ? budgetInputValue(item.budget.amountMinor, currencyDigits) : '');
     setFormError('');
   }
-  async function save(event: FormEvent<HTMLFormElement>) {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing) return;
     setBusy(true);
@@ -97,7 +97,7 @@ export function BudgetsPage() {
     } finally {
       setBusy(false);
     }
-  }
+  };
   async function remove(item: CategoryBudgetProgress) {
     if (!window.confirm(`Delete the ${item.category.name} budget for ${monthName}?`)) return;
     try {

@@ -26,7 +26,10 @@ async function createTransaction(
   if (kind === 'income') await page.getByRole('button', { name: 'Income', exact: true }).click();
   await page.getByLabel('Amount').fill(amount);
   if (date) await page.getByLabel('Date').fill(date);
-  await page.getByLabel('Category').selectOption(kind === 'income' ? 'salary' : 'food');
+  await page
+    .getByRole('dialog')
+    .getByLabel('Category')
+    .selectOption(kind === 'income' ? 'salary' : 'food');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.getByRole('status')).toContainText('Transaction saved');
 }
@@ -58,6 +61,57 @@ test('creates, moves between months, survives reload and confirms deletion', asy
   await page.getByRole('button', { name: /Delete Food transaction/ }).click();
   await expect(page.getByRole('status')).toContainText('Transaction deleted');
   await expect(page.getByText('No transactions yet')).toBeVisible();
+});
+
+for (const { currency, amount, expected } of [
+  { currency: 'JPY', amount: '123', expected: '123' },
+  { currency: 'USD', amount: '123.4', expected: '123.40' },
+  { currency: 'KWD', amount: '123.004', expected: '123.004' },
+]) {
+  test(`editing a ${currency} transaction preserves its exact amount`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('combobox', { name: 'Currency' }).fill(currency);
+    await page.getByRole('button', { name: /Start tracking/ }).click();
+    await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
+    await page.goto('/transactions');
+    await createTransaction(page, amount);
+    await page.getByRole('button', { name: /Edit Food transaction/ }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue(expected);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('status')).toContainText('Transaction saved');
+    await page.getByRole('button', { name: /Edit Food transaction/ }).click();
+    await expect(page.getByLabel('Amount')).toHaveValue(expected);
+  });
+}
+
+test('exports exact stored transaction and budget amounts', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
+  await page.getByRole('button', { name: /Start tracking/ }).click();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
+  await page.goto('/transactions');
+  await createTransaction(page, '9007199254740993.12');
+  await page.goto('/budgets');
+  await page
+    .locator('[aria-labelledby="budget-food"]')
+    .getByRole('button', { name: 'Set limit' })
+    .click();
+  await page.getByLabel('Monthly limit (USD)').fill('9007199254740993.13');
+  await page.getByRole('button', { name: 'Save limit' }).click();
+  await expect(page.getByText('Food budget saved')).toBeVisible();
+  await page.goto('/transactions');
+  const downloadWait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const stream = await (await downloadWait).createReadStream();
+  if (!stream) throw new Error('Expected the browser to provide the exported file.');
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+    transactions: Array<{ amountMinor: string }>;
+    budgets: Array<{ amountMinor: string }>;
+  };
+  expect(payload.transactions[0].amountMinor).toBe('900719925474099312');
+  expect(payload.budgets[0].amountMinor).toBe('900719925474099313');
 });
 
 test('filters income and expenses and exports exact bigint minor-unit strings', async ({

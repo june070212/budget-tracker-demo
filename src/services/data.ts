@@ -1,5 +1,4 @@
 import { db } from '../data/db';
-import { encodeBudget, encodeTransaction } from '../data/records';
 
 export const EXPORT_SCHEMA_VERSION = 1;
 const RESET_CHANNEL = 'budget-tracker-data-reset';
@@ -26,8 +25,8 @@ export async function buildExportJson(): Promise<string> {
       exportedAt: new Date().toISOString(),
       settings,
       categories,
-      transactions: transactions.map(encodeTransaction),
-      budgets: budgets.map(encodeBudget),
+      transactions,
+      budgets,
     },
     null,
     2,

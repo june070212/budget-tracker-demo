@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Category, Transaction, TransactionKind } from '../../domain/models';
+import { currencyDefinition } from '../../domain/money';
 import {
   TRANSACTION_NOTE_LIMIT,
   validateTransactionInput,
@@ -17,7 +18,11 @@ interface Props {
   onSaved: (record: Transaction) => void;
 }
 
-function initialInput(record: Transaction | undefined, categories: Category[]): TransactionInput {
+function initialInput(
+  record: Transaction | undefined,
+  categories: Category[],
+  digits: number,
+): TransactionInput {
   const today = new Date();
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   if (!record)
@@ -28,8 +33,6 @@ function initialInput(record: Transaction | undefined, categories: Category[]): 
       date: localToday,
       note: '',
     };
-  const digits = new Intl.NumberFormat(locale, { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits;
   const scale = BigInt(`1${'0'.repeat(digits)}`);
   const whole = record.amountMinor / scale;
   const fraction = (record.amountMinor % scale).toString().padStart(digits, '0');
@@ -43,7 +46,10 @@ function initialInput(record: Transaction | undefined, categories: Category[]): 
 }
 
 export function TransactionForm({ categories, currency, locale, record, onClose, onSaved }: Props) {
-  const [values, setValues] = useState<TransactionInput>(() => initialInput(record, categories));
+  const precision = currencyDefinition(currency).fractionDigits;
+  const [values, setValues] = useState<TransactionInput>(() =>
+    initialInput(record, categories, precision),
+  );
   const originalValues = useRef(values);
   const [errors, setErrors] = useState<TransactionFieldErrors>({});
   const [saveError, setSaveError] = useState('');
@@ -56,9 +62,6 @@ export function TransactionForm({ categories, currency, locale, record, onClose,
     () => categories.filter((category) => category.kind === values.kind),
     [categories, values.kind],
   );
-  const precision = new Intl.NumberFormat(locale, { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits;
-
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;

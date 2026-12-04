@@ -47,7 +47,7 @@ export function SettingsPage() {
   if (!data) return <Loading label="Loading privacy and data settings…" />;
   const currency = currencyDefinition(data.settings.currency);
 
-  async function changeCurrency(value: string) {
+  const changeCurrency = async (value: string) => {
     if (value === data.settings.currency) return;
     setCurrencyError('');
     try {
@@ -55,7 +55,7 @@ export function SettingsPage() {
     } catch (error) {
       setCurrencyError(error instanceof Error ? error.message : 'Currency could not be changed.');
     }
-  }
+  };
 
   async function exportData() {
     setExportStatus('idle');

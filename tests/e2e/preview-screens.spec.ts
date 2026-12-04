@@ -34,7 +34,9 @@ test('approved setup and all primary preview screens are reachable in the shared
     await page.goto(screen.path);
     await expect(page.getByRole('heading', { name: screen.heading, exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main navigation' }).first()).toBeVisible();
-    await expect(page.getByText('Stored on this device').first()).toBeVisible();
+    await expect(
+      page.locator('.sidebar:visible, .mobile-header:visible').getByText('Stored on this device'),
+    ).toBeVisible();
   }
 });
 

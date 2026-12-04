@@ -1,0 +1,4 @@
+# OWASP ZAP baseline alert rules.
+# Intentionally no alert IDs are ignored or downgraded: review every finding,
+# and block release for Medium/High alerts (also retain stricter scanner FAIL/WARN findings).
+# Format: alert-id<TAB>action (INFO, WARN, FAIL, IGNORE). Add narrow, reviewed exceptions only.

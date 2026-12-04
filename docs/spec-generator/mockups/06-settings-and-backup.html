@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  
+  
+  <title>Settings and backup · Budget Tracker</title>
+  <style>
+    :root {
+      --primary: #166534;
+      --primary-text: #FFFFFF;
+      --accent: #1D4ED8;
+      --background: #F6F8F5;
+      --surface: #FFFFFF;
+      --text: #17251D;
+      --muted: #536359;
+      --border: #829187;
+      --danger: #B42318;
+      --success: #166534;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, select { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    button, summary, select { min-height: 44px; }
+    a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 4px;
+    }
+    svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .icon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .sidebar {
+      width: 232px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 28px 18px 22px;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; min-height: 44px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: white;
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.5px; }
+    .nav-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; padding: 35px 14px 10px; }
+    .nav-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .nav-list a { min-height: 46px; display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 10px 13px; color: var(--muted); font-weight: 550; }
+    .nav-list a[aria-current="page"] { color: var(--primary); background: #EAF2E9; font-weight: 700; }
+    .nav-list a[aria-current="page"]::after { content: ""; height: 6px; width: 6px; border-radius: 50%; background: var(--primary); margin-left: auto; }
+    .sidebar-bottom { margin-top: auto; }
+    .setup-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 13px; color: var(--muted); font-size: 13px; }
+    .private-note { border-top: 1px solid var(--border); margin-top: 15px; padding: 20px 12px 0; color: var(--muted); font-size: 12px; }
+    .private-note strong { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; margin-bottom: 5px; font-weight: 600; }
+    .private-note svg { width: 16px; height: 16px; color: var(--primary); }
+    .app { margin-left: 232px; }
+    .topbar {
+      height: 68px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 36px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .breadcrumb { display: flex; align-items: center; gap: 12px; }
+    .breadcrumb strong { color: var(--text); font-weight: 600; }
+    .device-tag { display: flex; align-items: center; gap: 7px; color: var(--primary); font-size: 12px; font-weight: 600; }
+    .device-tag svg { width: 16px; height: 16px; }
+    main { max-width: 816px; padding: 25px 28px 28px; margin: auto; }
+    .page-heading { margin-bottom: 21px; }
+    h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.9px; margin: 0 0 7px; font-weight: 750; }
+    .page-heading p { color: var(--muted); margin: 0; font-size: 14px; }
+    .cards { display: grid; gap: 16px; }
+    .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+    .card-content { padding: 19px 22px; }
+    .section-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .section-heading > svg { color: var(--primary); }
+    h2 { font-size: 16px; line-height: 1.4; margin: 0; font-weight: 700; letter-spacing: -.2px; }
+    .badge { margin-left: auto; font-size: 11px; display: inline-flex; gap: 5px; align-items: center; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-weight: 600; }
+    .badge svg { width: 12px; height: 12px; }
+    .currency-fields { display: grid; grid-template-columns: 1fr 100px 138px; gap: 16px; align-items: end; }
+    .field-label { display: block; color: var(--muted); font-size: 11px; font-weight: 600; margin-bottom: 5px; }
+    .select-wrap { position: relative; }
+    select { appearance: none; width: 100%; padding: 8px 36px 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--text); opacity: 1; -webkit-text-fill-color: var(--text); font-weight: 600; }
+    .select-wrap svg { position: absolute; right: 12px; top: 13px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+    .field-value { display: flex; align-items: center; height: 44px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .helper { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    .helper svg { width: 14px; height: 14px; margin-top: 2px; }
+    .local-heading { margin-bottom: 8px; }
+    .local-title { margin: 0 0 5px; font-size: 14px; font-weight: 650; }
+    .body-copy { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.55; }
+    .reminder { display: flex; align-items: flex-start; gap: 8px; background: var(--background); padding: 10px 12px; border-radius: 8px; margin-top: 12px; font-size: 12px; color: var(--text); }
+    .reminder svg { width: 16px; height: 16px; margin-top: 1px; color: var(--muted); }
+    .backup { border-top: 3px solid var(--primary); }
+    .backup .section-heading { margin-bottom: 7px; }
+    .optional { color: var(--muted); margin-left: auto; font-size: 11px; font-weight: 500; }
+    .export-row { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+    .export-button {
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--primary-text);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 11px 20px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .file-info { min-width: 0; }
+    .filename { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .file-caption { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .privacy { color: var(--muted); display: flex; align-items: flex-start; gap: 7px; font-size: 12px; margin: 13px 0 0; }
+    .privacy svg { width: 15px; height: 15px; margin-top: 1px; }
+    .export-status { display: flex; align-items: center; gap: 8px; background: #EAF2E9; color: var(--success); padding: 9px 11px; border-radius: 8px; margin-top: 12px; font-size: 12px; font-weight: 550; }
+    .export-status svg { width: 16px; height: 16px; }
+    .backup-footer { padding: 8px 22px 10px; border-top: 1px solid var(--border); background: #FCFDFC; }
+    .backup-footer p { margin: 0; color: var(--muted); font-size: 11px; }
+    details { margin-top: 1px; }
+    summary { cursor: pointer; display: list-item; align-content: center; color: var(--accent); font-size: 12px; width: fit-content; }
+    .error-state { border: 1px solid var(--danger); border-radius: 8px; padding: 12px; margin: 0 0 8px; }
+    .error-state strong { color: var(--danger); display: flex; align-items: center; gap: 7px; font-size: 13px; }
+    .error-state p { margin: 6px 0 10px; font-size: 12px; }
+    .retry { background: white; color: var(--accent); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 8px; font-weight: 600; }
+    .footer-note { color: var(--muted); text-align: center; font-size: 11px; margin: 15px 0 0; }
+    @media (min-width: 1500px) { main { padding-top: 36px; } }
+    @media (max-width: 1000px) {
+      .sidebar { width: 204px; padding-left: 12px; padding-right: 12px; }
+      .app { margin-left: 204px; }
+      .brand-name { font-size: 15px; }
+      .topbar { padding: 0 24px; }
+      .currency-fields { grid-template-columns: 1fr 70px 115px; gap: 10px; }
+    }
+    @media (max-width: 720px) {
+      .sidebar { position: static; width: auto; padding: 12px 16px 0; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .nav-label, .sidebar-bottom { display: none; }
+      .nav-list { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0; }
+      .nav-list a { white-space: nowrap; padding: 9px 12px; font-size: 12px; }
+      .nav-list a svg, .nav-list a[aria-current="page"]::after { display: none; }
+      .app { margin-left: 0; }
+      .topbar { height: 48px; padding: 0 18px; font-size: 12px; }
+      .device-tag { font-size: 11px; }
+      main { padding: 24px 16px; }
+      h1 { font-size: 26px; }
+      .card-content { padding: 18px; }
+      .currency-fields { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .currency-fields > div:first-child { grid-column: 1 / -1; }
+      .field-value { height: 28px; }
+      .export-row { flex-direction: column; align-items: stretch; gap: 10px; }
+      .export-button { width: 100%; }
+      .file-info { text-align: center; }
+      .backup-footer { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Application sidebar">
+    <a class="brand" href="#" aria-label="Budget Tracker home">
+      <span class="brand-mark">
+        <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4m8-4v4m-8 9 3-3 3 2 3-3"/></svg>
+      </span>
+      <span class="brand-name">Budget Tracker</span>
+    </a>
+    <div class="nav-label">YOUR MONEY</div>
+    <nav aria-label="Main navigation">
+      <ul class="nav-list">
+        <li><a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a></li>
+        <li><a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>Transactions</a></li>
+        <li><a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18m-6 5h6M7 5V3h10v2"/><circle cx="16" cy="14" r=".5"/></svg>Category budgets</a></li>
+        <li><a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9"/></svg>Spending reports</a></li>
+        <li><a href="#" aria-current="page"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m9 3-1 3-3 1-2 3 2 2-1 3 3 2 1 3h4l1-3 3-1 2-3-2-2 1-3-3-2-1-3Z" transform="translate(2 0)"/><circle cx="12" cy="11.5" r="3"/></svg>Settings &amp; backup</a></li>
+      </ul>
+    </nav>
+    <div class="sidebar-bottom">
+      <a href="#" class="setup-link"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/><circle cx="12" cy="12" r="4"/></svg>Welcome &amp; setup</a>
+      <div class="private-note">
+        <strong><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg>Private by default</strong>
+        Your money. Your browser.<br>No account needed.
+      </div>
+    </div>
+  </aside>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Your workspace</span><span aria-hidden="true">/</span><strong>Settings</strong></div>
+      <span class="device-tag"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Local to this browser</span>
+    </header>
+
+    <main id="main">
+      <div class="page-heading">
+        <h1>Settings and backup</h1>
+        <p>A few essentials to keep your budget yours.</p>
+      </div>
+
+      <div class="cards">
+        <section class="card" aria-labelledby="currency-title">
+          <div class="card-content">
+            <div class="section-heading">
+              <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-1-1.5-6-1.5-6 1S15 11 15 14s-5 2.5-6 1M12 6v12"/></svg>
+              <h2 id="currency-title">Currency</h2>
+              <span class="badge"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Locked</span>
+            </div>
+            <div class="currency-fields">
+              <div>
+                <label class="field-label" for="currency">Budget currency</label>
+                <div class="select-wrap">
+                  <select id="currency" disabled aria-describedby="currency-help"><option>USD — US Dollar</option></select>
+                  <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                </div>
+              </div>
+              <div><span class="field-label">Symbol</span><span class="field-value">$</span></div>
+              <div><span class="field-label">Precision</span><span class="field-value">2 decimal places</span></div>
+            </div>
+            <p class="helper" id="currency-help"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/></svg>Currency cannot change after transactions or budgets have been created.</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="storage-title">
+          <div class="card-content">
+            <div class="section-heading local-heading">
+              <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+              <h2 id="storage-title">Local storage</h2>
+            </div>
+            <p class="local-title">Saved in this browser only</p>
+            <p class="body-copy">Other devices, browser profiles and household members do not share these records.</p>
+            <div class="reminder"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3v.1"/></svg>Clearing site data can permanently remove your records from this browser.</div>
+          </div>
+        </section>
+
+        <section class="card backup" aria-labelledby="backup-title">
+          <div class="card-content">
+            <div class="section-heading">
+              <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>
+              <h2 id="backup-title">Back up your budget</h2>
+              <span class="optional">Optional, always a good idea</span>
+            </div>
+            <p class="body-copy">Keep a copy of your settings, categories, transactions and monthly budgets in a JSON file.</p>
+            <div class="export-row">
+              <button type="button" class="export-button"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Export JSON</button>
+              <div class="file-info">
+                <div class="filename">budget-tracker-2026-11-04.json</div>
+                <div class="file-caption">Your backup filename</div>
+              </div>
+            </div>
+            <p class="privacy"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>This file contains private financial information. Store it somewhere safe.</p>
+            <div class="export-status" role="status" aria-live="polite">
+              <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+              Export prepared. Check your browser’s downloads.
+            </div>
+          </div>
+          <div class="backup-footer">
+            <p>Exporting does not add cloud sync. Importing backups is not available in this version.</p>
+            <details>
+              <summary>Having trouble exporting?</summary>
+              <div class="error-state">
+                <strong><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v.1"/></svg>If an export fails: export couldn’t be prepared.</strong>
+                <p>Your records remain in this browser. Try preparing the export again.</p>
+                <button class="retry" type="button">Retry export</button>
+              </div>
+            </details>
+          </div>
+        </section>
+      </div>
+      <p class="footer-note">Your financial data stays on this device. Exports are prepared in your browser.</p>
+    </main>
+  </div>
+</body>
+</html>

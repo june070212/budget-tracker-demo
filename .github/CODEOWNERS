@@ -1,0 +1,6 @@
+# Replace @OWNER with the repository's responsible GitHub user or team before enforcing review rules.
+* @OWNER
+/.github/ @OWNER
+/infra/ @OWNER
+/src/auth/ @OWNER
+/src/features/auth/ @OWNER

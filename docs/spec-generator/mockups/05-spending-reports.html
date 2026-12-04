@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  
+  <title>Spending reports · Budget Tracker</title>
+  <style>
+    :root {
+      --primary: #166534;
+      --primary-text: #FFFFFF;
+      --accent: #1D4ED8;
+      --background: #F6F8F5;
+      --surface: #FFFFFF;
+      --text: #17251D;
+      --muted: #536359;
+      --border: #829187;
+      --danger: #B42318;
+      --success: #166534;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); }
+    button, summary, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 4px;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .sidebar {
+      width: 216px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      display: flex;
+      flex-direction: column;
+      padding: 30px 16px 20px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px;
+      color: var(--text);
+      text-decoration: none;
+      min-height: 44px;
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: -.5px;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 36px;
+      flex-shrink: 0;
+      background: var(--primary);
+      border-radius: 10px;
+      color: white;
+    }
+    svg { display: block; }
+    .nav-label {
+      margin: 42px 12px 12px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .nav { display: grid; gap: 7px; }
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .nav svg { width: 19px; height: 19px; flex-shrink: 0; }
+    .nav a.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      font-weight: 650;
+    }
+    .sidebar-bottom { margin-top: auto; }
+    .privacy {
+      margin: 22px 8px 0;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .privacy strong { color: var(--text); font-weight: 650; }
+    .privacy-title { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+    main { margin-left: 216px; padding: 33px 30px 24px; max-width: 1540px; }
+    .page-top { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .eyebrow { margin: 0 0 5px; font-size: 11px; font-weight: 750; color: var(--primary); letter-spacing: 1.5px; text-transform: uppercase; }
+    h1 { font-size: 29px; line-height: 1.25; letter-spacing: -1px; margin: 0; font-weight: 750; }
+    .subtitle { color: var(--muted); margin: 9px 0 0; font-size: 13px; }
+    .month-control {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .month-control button {
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .month-control .month { gap: 9px; padding: 0 10px; font-weight: 650; font-size: 13px; }
+    .coverage { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin: 23px 0 16px; }
+    .coverage svg { color: var(--primary); flex-shrink: 0; }
+    .badge { margin-left: auto; color: var(--primary); font-size: 11px; font-weight: 650; display: flex; align-items: center; gap: 5px; }
+    .recap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 19px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+    }
+    .metric { padding: 0 22px; border-right: 1px solid var(--border); }
+    .metric:last-child { border: 0; }
+    .metric-label { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+    .metric-value { font-size: 27px; font-weight: 720; line-height: 1.25; letter-spacing: -.8px; margin: 0; }
+    .positive { color: var(--success); }
+    .metric-note { font-size: 11px; color: var(--muted); margin: 7px 0 0; }
+    .charts { display: grid; grid-template-columns: 1.22fr 1fr; gap: 18px; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+    .card-heading { padding: 20px 20px 0; }
+    h2 { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; letter-spacing: -.2px; }
+    .card-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .category-chart { display: flex; align-items: center; gap: 20px; min-height: 251px; padding: 18px 20px; margin: 0; }
+    .donut {
+      width: 174px;
+      height: 174px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--primary) 0% 48.98%,
+        var(--accent) 48.98% 71.02%,
+        var(--muted) 71.02% 80%,
+        var(--border) 80% 88.57%,
+        var(--text) 88.57% 95.92%,
+        rgba(22,101,52,.24) 95.92% 100%
+      );
+      position: relative;
+      display: grid;
+      place-items: center;
+      transform: rotate(-90deg);
+    }
+    .donut-center {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(90deg);
+    }
+    .donut-center span { font-size: 11px; color: var(--muted); }
+    .donut-center strong { font-size: 24px; font-weight: 750; letter-spacing: -.9px; margin: 3px 0; }
+    .donut-center small { color: var(--muted); font-size: 10px; }
+    .legend { list-style: none; padding: 0; margin: 0; flex: 1; min-width: 0; }
+    .legend li { display: grid; grid-template-columns: 9px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; font-size: 11px; }
+    .swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .housing { background: var(--primary); }
+    .food { background: var(--accent); }
+    .utilities { background: var(--muted); }
+    .transport { background: var(--border); }
+    .entertainment { background: var(--text); }
+    .other { background: rgba(22,101,52,.24); }
+    .legend-category { white-space: nowrap; }
+    .legend-values { text-align: right; line-height: 1.4; }
+    .legend-values strong { display: block; font-size: 12px; font-weight: 650; }
+    .legend-values span { color: var(--muted); font-size: 10px; }
+    .bar-figure { margin: 0; height: 251px; padding: 29px 18px 18px; }
+    .plot { position: relative; height: 178px; margin-left: 42px; }
+    .gridline { position: absolute; width: 100%; border-top: 1px solid rgba(130,145,135,.25); }
+    .gridline span { position: absolute; right: calc(100% + 9px); top: -9px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .g3 { top: 0; }
+    .g2 { top: 33.333%; }
+    .g1 { top: 66.666%; }
+    .g0 { bottom: 0; border-top-color: var(--border); }
+    .bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; padding: 0 5px; align-items: end; }
+    .bar { position: relative; background: rgba(22,101,52,.24); border-radius: 5px 5px 0 0; width: 100%; max-width: 34px; justify-self: center; }
+    .bar.selected { background: var(--primary); }
+    .bar-total { position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 650; }
+    .bar-month { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 11px; }
+    .selected .bar-month { color: var(--primary); font-weight: 750; }
+    details { border-top: 1px solid rgba(130,145,135,.4); }
+    summary { min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 10px 20px; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--muted); margin-left: auto; font-size: 19px; font-weight: 400; }
+    details[open] summary::after { content: "−"; }
+    .table-wrap { padding: 0 16px 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    caption { text-align: left; padding-bottom: 9px; color: var(--muted); }
+    th, td { padding: 9px 4px; text-align: left; border-bottom: 1px solid rgba(130,145,135,.3); }
+    th:not(:first-child), td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+    tfoot { font-weight: 700; }
+    .insight { margin-top: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 17px 20px; display: flex; align-items: center; gap: 14px; }
+    .insight-icon { width: 42px; height: 42px; display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; background: rgba(22,101,52,.08); color: var(--primary); }
+    .insight h2 { font-size: 13px; }
+    .insight p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .insight a { margin-left: auto; min-height: 44px; display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; text-underline-offset: 3px; white-space: nowrap; }
+    .footnote { color: var(--muted); font-size: 11px; margin: 13px 0 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    @media (min-width: 1450px) { .category-chart { justify-content: space-around; } .legend { max-width: 260px; } }
+    @media (max-width: 1100px) {
+      .sidebar { width: 190px; padding-left: 10px; padding-right: 10px; }
+      main { margin-left: 190px; padding: 28px 22px; }
+      .charts { grid-template-columns: 1fr; }
+      .category-chart { justify-content: center; gap: 40px; }
+      .legend { max-width: 280px; }
+      .metric { padding: 0 15px; }
+      .metric-value { font-size: 24px; }
+    }
+    @media (max-width: 700px) {
+      .sidebar { position: static; width: 100%; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .nav-label, .sidebar-bottom { display: none; }
+      .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; }
+      .nav a { flex-direction: column; gap: 4px; padding: 7px 2px; font-size: 10px; text-align: center; }
+      main { margin: 0; padding: 23px 16px; }
+      .page-top { align-items: flex-start; flex-direction: column; gap: 17px; }
+      h1 { font-size: 27px; }
+      .month-control { width: 100%; justify-content: space-between; }
+      .coverage { align-items: flex-start; flex-wrap: wrap; margin-top: 19px; }
+      .badge { margin-left: 23px; width: 100%; }
+      .recap { grid-template-columns: 1fr 1fr; padding: 0; }
+      .metric { padding: 16px; }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+      .metric-value { font-size: 25px; }
+      .category-chart { flex-direction: column; gap: 15px; padding-top: 24px; }
+      .legend { width: 100%; max-width: none; }
+      .legend li { font-size: 12px; padding: 6px 0; }
+      .legend-values { display: flex; gap: 14px; align-items: center; }
+      .legend-values span { font-size: 11px; min-width: 43px; }
+      .insight { align-items: flex-start; flex-wrap: wrap; gap: 11px; padding: 16px; }
+      .insight-icon { width: 34px; height: 34px; }
+      .insight-copy { flex: 1; }
+      .insight a { margin-left: 45px; }
+      .bar-figure { padding-left: 12px; padding-right: 12px; }
+      .bars { gap: 8px; }
+      .bar-total { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Application sidebar">
+    <a class="brand" href="#" aria-label="Budget Tracker home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="23" height="23" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18V11M11 18V6M17 18V9"/><path d="m15 4 3 1 1-3"/></svg>
+      </span>
+      Budget Tracker
+    </a>
+    <p class="nav-label">Your finances</p>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+      <a href="#"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>Transactions</a>
+      <a href="#"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-6 4h3M7 5V3m10 2V3"/></svg>Category budgets</a>
+      <a class="active" href="#" aria-current="page"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v17h17M8 16v-5m5 5V6m5 10V9"/></svg>Spending reports</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <nav class="nav" aria-label="Preferences">
+        <a href="#"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-1 3-3 1-2 4 2 2v3l3 2 1 3h6l1-3 3-2v-3l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></svg>Settings &amp; backup</a>
+        <a href="#"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-1-1-6-1-6 1.5s6 1.5 6 4-5 2.5-6 1.5M12 5v14"/></svg>Currency setup</a>
+      </nav>
+      <div class="privacy">
+        <div class="privacy-title"><svg width="15" height="15" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><strong>Private by default</strong></div>
+        Your finances stay in this browser.<br>No bank connection needed.
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header class="page-top">
+      <div>
+        <p class="eyebrow">A little clarity goes a long way</p>
+        <h1>Spending reports</h1>
+        <p class="subtitle">See where your money went, and how your spending is changing.</p>
+      </div>
+      <div class="month-control" role="group" aria-label="Selected reporting month">
+        <button type="button" aria-label="Previous month"><svg width="17" height="17" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button class="month" type="button" aria-label="Choose reporting month, October 2026">
+          <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+          October 2026
+        </button>
+        <button type="button" aria-label="Next month"><svg width="17" height="17" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+    </header>
+
+    <div class="coverage">
+      <svg width="15" height="15" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>
+      <span>Totals reflect recorded transactions only</span>
+      <span class="badge"><span aria-hidden="true">✓</span> Full month · Oct 1–31</span>
+    </div>
+
+    <section class="recap" aria-label="October 2026 monthly recap">
+      <div class="metric">
+        <p class="metric-label">Income</p>
+        <p class="metric-value num positive">$4,200.00</p>
+        <p class="metric-note">↙ Money received</p>
+      </div>
+      <div class="metric">
+        <p class="metric-label">Expenses</p>
+        <p class="metric-value num">$2,450.00</p>
+        <p class="metric-note">↗ Across 6 categories</p>
+      </div>
+      <div class="metric">
+        <p class="metric-label">Net savings</p>
+        <p class="metric-value num positive">$1,750.00</p>
+        <p class="metric-note">+ Income minus expenses</p>
+      </div>
+      <div class="metric">
+        <p class="metric-label">Savings rate</p>
+        <p class="metric-value num positive">41.67%</p>
+        <p class="metric-note">Of recorded income saved</p>
+      </div>
+    </section>
+
+    <section class="charts" aria-label="Expense charts">
+      <article class="card">
+        <header class="card-heading">
+          <h2>Where your money went</h2>
+          <p class="card-subtitle">October 2026 · Expenses by category</p>
+        </header>
+        <figure class="category-chart">
+          <div class="donut" role="img" tabindex="0" aria-label="October expenses total $2,450.00. Housing is the largest category at 48.98%. All six category amounts and percentages are listed alongside this chart.">
+            <div class="donut-center">
+              <span>Total expenses</span>
+              <strong class="num">$2,450.00</strong>
+              <small>October 2026</small>
+            </div>
+          </div>
+          <figcaption class="sr-only">Ranked category breakdown, largest to smallest.</figcaption>
+          <ol class="legend" aria-label="Expense categories ranked by amount">
+            <li><span class="swatch housing" aria-hidden="true"></span><span class="legend-category">Housing</span><span class="legend-values num"><strong>$1,200.00</strong><span>48.98%</span></span></li>
+            <li><span class="swatch food" aria-hidden="true"></span><span class="legend-category">Food</span><span class="legend-values num"><strong>$540.00</strong><span>22.04%</span></span></li>
+            <li><span class="swatch utilities" aria-hidden="true"></span><span class="legend-category">Utilities</span><span class="legend-values num"><strong>$220.00</strong><span>8.98%</span></span></li>
+            <li><span class="swatch transport" aria-hidden="true"></span><span class="legend-category">Transport</span><span class="legend-values num"><strong>$210.00</strong><span>8.57%</span></span></li>
+            <li><span class="swatch entertainment" aria-hidden="true"></span><span class="legend-category">Entertainment</span><span class="legend-values num"><strong>$180.00</strong><span>7.35%</span></span></li>
+            <li><span class="swatch other" aria-hidden="true"></span><span class="legend-category">Other</span><span class="legend-values num"><strong>$100.00</strong><span>4.08%</span></span></li>
+          </ol>
+        </figure>
+        <details>
+          <summary><svg width="15" height="15" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>View data table<span class="sr-only">: expenses by category</span></summary>
+          <div class="table-wrap">
+            <table>
+              <caption>October 2026 expenses · USD</caption>
+              <thead><tr><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Housing</th><td>$1,200.00</td><td>48.98%</td></tr>
+                <tr><th scope="row">Food</th><td>$540.00</td><td>22.04%</td></tr>
+                <tr><th scope="row">Utilities</th><td>$220.00</td><td>8.98%</td></tr>
+                <tr><th scope="row">Transport</th><td>$210.00</td><td>8.57%</td></tr>
+                <tr><th scope="row">Entertainment</th><td>$180.00</td><td>7.35%</td></tr>
+                <tr><th scope="row">Other</th><td>$100.00</td><td>4.08%</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td>$2,450.00</td><td>100.00%</td></tr></tfoot>
+            </table>
+          </div>
+        </details>
+      </article>
+
+      <article class="card">
+        <header class="card-heading">
+          <h2>The six-month picture</h2>
+          <p class="card-subtitle">Monthly expenses · May–October 2026</p>
+        </header>
+        <figure class="bar-figure" role="img" tabindex="0" aria-label="Monthly expenses in US dollars. May: 2,200; June: 2,380; July: 2,290; August: 2,510; September: 2,400; October: 2,450. Axis starts at zero. Exact totals are also available in the data table.">
+          <div class="plot num" aria-hidden="true">
+            <div class="gridline g3"><span>$3,000</span></div>
+            <div class="gridline g2"><span>$2,000</span></div>
+            <div class="gridline g1"><span>$1,000</span></div>
+            <div class="gridline g0"><span>$0</span></div>
+            <div class="bars">
+              <div class="bar" style="height:73.3333%"><span class="bar-total">$2,200</span><span class="bar-month">May</span></div>
+              <div class="bar" style="height:79.3333%"><span class="bar-total">$2,380</span><span class="bar-month">Jun</span></div>
+              <div class="bar" style="height:76.3333%"><span class="bar-total">$2,290</span><span class="bar-month">Jul</span></div>
+              <div class="bar" style="height:83.6667%"><span class="bar-total">$2,510</span><span class="bar-month">Aug</span></div>
+              <div class="bar" style="height:80%"><span class="bar-total">$2,400</span><span class="bar-month">Sep</span></div>
+              <div class="bar selected" style="height:81.6667%"><span class="bar-total">$2,450</span><span class="bar-month">Oct</span></div>
+            </div>
+          </div>
+        </figure>
+        <details>
+          <summary><svg width="15" height="15" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>View data table<span class="sr-only">: six-month expenses</span></summary>
+          <div class="table-wrap">
+            <table>
+              <caption>Recorded monthly expenses · USD</caption>
+              <thead><tr><th scope="col">Month</th><th scope="col">Expenses</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">May 2026</th><td>$2,200.00</td></tr>
+                <tr><th scope="row">June 2026</th><td>$2,380.00</td></tr>
+                <tr><th scope="row">July 2026</th><td>$2,290.00</td></tr>
+                <tr><th scope="row">August 2026</th><td>$2,510.00</td></tr>
+                <tr><th scope="row">September 2026</th><td>$2,400.00</td></tr>
+                <tr><th scope="row">October 2026</th><td>$2,450.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <aside class="insight" aria-label="Largest spending category">
+      <div class="insight-icon" aria-hidden="true">
+        <svg width="23" height="23" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg>
+      </div>
+      <div class="insight-copy">
+        <h2>Housing was your largest category: <span class="num">$1,200.00.</span></h2>
+        <p>That’s 48.98% of your recorded expenses in October.</p>
+      </div>
+      <a href="#" aria-label="View October 2026 transactions filtered to Housing">View Housing transactions <span aria-hidden="true">→</span></a>
+    </aside>
+    <p class="footnote">All amounts in USD. Category percentages are rounded to two decimal places.</p>
+  </main>
+</body>
+</html>

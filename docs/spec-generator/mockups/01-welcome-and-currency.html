@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  
+  <title>Welcome and currency · Budget Tracker</title>
+  <style>
+    :root {
+      --primary: #166534;
+      --primary-text: #FFFFFF;
+      --accent: #1D4ED8;
+      --background: #F6F8F5;
+      --surface: #FFFFFF;
+      --text: #17251D;
+      --muted: #536359;
+      --border: #829187;
+      --danger: #B42318;
+      --success: #166534;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    a { color: var(--accent); }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .shell { width: min(960px, calc(100% - 48px)); margin: 0 auto; }
+    .header {
+      height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 750; letter-spacing: -.6px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border-radius: var(--radius);
+      color: white;
+    }
+    svg { display: block; flex-shrink: 0; }
+    .setup-nav a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .step {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--primary);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 64px;
+      align-items: start;
+      padding: 48px 0 32px;
+    }
+    .intro { padding-top: 12px; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--primary); }
+    h1 { margin: 19px 0 18px; font-size: 46px; line-height: 1.12; font-weight: 750; letter-spacing: -2px; }
+    .lede { max-width: 390px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
+    .features { display: grid; gap: 17px; padding: 0; margin: 28px 0 32px; list-style: none; }
+    .features li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 550; }
+    .feature-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      background: var(--surface);
+    }
+    .privacy {
+      border-top: 1px solid var(--border);
+      padding-top: 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+    .privacy > svg { color: var(--primary); margin-top: 2px; }
+    .privacy h2 { font-size: 14px; line-height: 1.6; margin: 0 0 8px; font-weight: 650; }
+    .privacy p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--muted); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(23, 37, 29, .045);
+    }
+    .card-kicker { color: var(--muted); font-size: 11px; letter-spacing: 1.4px; font-weight: 700; text-transform: uppercase; margin: 0 0 8px; }
+    .card h2 { font-size: 25px; letter-spacing: -.7px; margin: 0 0 8px; line-height: 1.25; }
+    .card-intro { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 24px; }
+    .field-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+    label { font-size: 14px; font-weight: 650; }
+    .required { color: var(--muted); font-size: 11px; }
+    .search-field { position: relative; }
+    .search-field > svg { position: absolute; left: 14px; top: 17px; color: var(--muted); pointer-events: none; }
+    input {
+      width: 100%;
+      height: 54px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0 39px 0 42px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 550;
+    }
+    .chevron { position: absolute; right: 15px; top: 20px; color: var(--muted); pointer-events: none; }
+    .field-hint { color: var(--muted); font-size: 11px; margin: 8px 0 16px; line-height: 1.5; }
+    .preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-radius: var(--radius);
+      background: var(--background);
+      padding: 15px 16px;
+      margin-bottom: 14px;
+    }
+    .preview-label { color: var(--muted); font-size: 11px; margin: 0 0 4px; }
+    .amount { color: var(--primary); font-size: 25px; font-weight: 700; letter-spacing: -.7px; font-variant-numeric: tabular-nums; }
+    .decimal { text-align: right; font-size: 12px; line-height: 1.5; color: var(--muted); }
+    .decimal strong { display: block; color: var(--text); font-weight: 600; }
+    .currency-note { margin: 0 0 19px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .storage-error {
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 18px;
+    }
+    .error-heading { display: flex; gap: 8px; align-items: center; color: var(--danger); font-size: 13px; font-weight: 700; }
+    .storage-error p { font-size: 12px; line-height: 1.5; margin: 7px 0 0; color: var(--text); }
+    .retry {
+      min-height: 44px;
+      background: none;
+      color: var(--danger);
+      border: 0;
+      padding: 9px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+    .primary {
+      width: 100%;
+      min-height: 48px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .primary:disabled { cursor: not-allowed; }
+    .continue-note { text-align: center; color: var(--muted); font-size: 11px; line-height: 1.5; margin: 9px 0 0; }
+    footer { display: flex; justify-content: center; align-items: center; gap: 7px; padding: 0 0 24px; color: var(--muted); font-size: 11px; }
+    @media (max-width: 760px) {
+      .shell { width: min(480px, calc(100% - 32px)); }
+      .header { height: 84px; gap: 16px; }
+      .brand { font-size: 17px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .setup-nav a { font-size: 11px; gap: 6px; }
+      .step { width: 21px; height: 21px; }
+      main { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; }
+      .intro { padding: 0; }
+      h1 { font-size: 40px; max-width: 360px; }
+      .lede { font-size: 15px; }
+      .features { gap: 12px; margin: 23px 0; }
+      .privacy { padding-top: 18px; }
+      .card { padding: 24px; }
+    }
+    @media (max-width: 370px) {
+      .setup-nav .nav-text { max-width: 75px; }
+      .card { padding: 20px; }
+      h1 { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="brand" aria-label="Budget Tracker">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="25" height="25" viewbox="0 0 25 25" fill="none">
+            <path d="M5 18V12M12.5 18V7M20 18V4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </span>
+        Budget Tracker
+      </div>
+      <nav class="setup-nav" aria-label="Setup navigation">
+        <a href="#" aria-current="page"><span class="step">1</span><span class="nav-text">Welcome &amp; currency</span></a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="welcome-heading">
+        <div class="eyebrow">A little clarity, every month</div>
+        <h1 id="welcome-heading">A clearer picture<br>of your money.</h1>
+        <p class="lede">Less guesswork. More peace of mind. Make room for what matters with a simple view of your monthly spending.</p>
+
+        <ul class="features">
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewbox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            Record income and everyday expenses
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewbox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M6 8h8M6 12h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </span>
+            Set budgets for each spending category
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="18" height="18" viewbox="0 0 20 20" fill="none"><path d="M4 15V10M10 15V5M16 15V8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            See where your money goes each month
+          </li>
+        </ul>
+
+        <aside class="privacy" aria-labelledby="privacy-heading">
+          <svg width="20" height="22" viewbox="0 0 20 22" fill="none" aria-hidden="true"><path d="M10 2 17 5v6c0 4-4 7-7 9-3-2-7-5-7-9V5l7-3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m6.5 10 2.3 2.3 4.7-4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div>
+            <h2 id="privacy-heading">Your records stay in this browser.<br>No account or bank connection needed.</h2>
+            <p>Once storage is available, records are saved locally. Clearing browser data removes them, and they won’t appear on another device. Export a backup regularly from Settings.</p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="card" aria-labelledby="setup-heading">
+        <p class="card-kicker">Your starting point</p>
+        <h2 id="setup-heading">First, choose your currency.</h2>
+        <p class="card-intro">Start with a clean slate. No accounts to connect, no transactions added for you.</p>
+
+        <form aria-label="Currency setup">
+          <div class="field-label">
+            <label for="currency">Currency</label>
+            <span class="required">Required</span>
+          </div>
+          <div class="search-field">
+            <svg width="19" height="19" viewbox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input id="currency" name="currency" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="search-help currency-policy" value="US Dollar — USD ($)" placeholder="Search currency name or code" required autocomplete="off">
+            <span class="chevron" aria-hidden="true">
+              <svg width="14" height="14" viewbox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+          <p class="field-hint" id="search-help">Search by name or ISO code. You choose; we don’t use your location.</p>
+
+          <div class="preview" aria-label="US Dollar precision preview">
+            <div>
+              <p class="preview-label">Your amounts will look like this</p>
+              <div class="amount">$1,234.56</div>
+            </div>
+            <div class="decimal"><strong>USD</strong>2 decimal places</div>
+          </div>
+
+          <p class="currency-note" id="currency-policy">One currency for all your records. Changing currency does not convert amounts; you can change it only before adding financial records.</p>
+
+          <div class="storage-error" role="alert" aria-labelledby="storage-heading">
+            <div class="error-heading" id="storage-heading">
+              <svg width="17" height="17" viewbox="0 0 20 20" fill="none" aria-hidden="true"><path d="m10 3 8 14H2L10 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4M10 14v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              Browser storage isn’t available
+            </div>
+            <p>Nothing has been saved. Allow this site to store data in your browser settings, then try again.</p>
+            <button type="button" class="retry">
+              <svg width="14" height="14" viewbox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 7a5 5 0 1 0-1.1 4M13 3v4H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Retry storage check
+            </button>
+          </div>
+
+          <button type="button" class="primary" disabled aria-describedby="start-help">
+            Start tracking
+            <svg width="17" height="17" viewbox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <p class="continue-note" id="start-help">Enable browser storage to continue to your monthly overview.</p>
+        </form>
+      </section>
+    </main>
+
+    <footer>
+      <svg width="13" height="13" viewbox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.3"/></svg>
+      Your money. Your records. Your control.
+    </footer>
+  </div>
+</body>
+</html>

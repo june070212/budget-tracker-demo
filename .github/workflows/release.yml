@@ -1,0 +1,185 @@
+name: Release gate
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: Lint, typecheck, and unit coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-unit-coverage
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 14
+
+  integration:
+    name: Native browser IndexedDB integration
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:integration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-integration-results
+          path: |
+            integration-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  build:
+    name: Build release artifact
+    needs: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: budget-tracker-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  e2e:
+    name: End-to-end against release build
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: budget-tracker-release
+          path: dist/
+      - run: npx playwright install --with-deps
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-e2e-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  load:
+    name: Staging load test
+    needs: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: grafana/setup-k6-action@v1
+      - name: Validate dedicated HTTPS staging URL
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL }}
+        run: |
+          node --input-type=module -e 'const u = new URL(process.env.BASE_URL); if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash || !/(^|[.-])staging([.-]|$)/i.test(u.hostname)) process.exit(1);'
+      - name: Ramp static application routes at staging
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL }}
+        run: npm run test:load
+
+  dast:
+    name: OWASP ZAP staging DAST
+    needs: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require dedicated HTTPS staging host
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL }}
+        run: |
+          node --input-type=module -e 'const u = new URL(process.env.STAGING_URL); if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash || !/(^|[.-])staging([.-]|$)/i.test(u.hostname)) process.exit(1);'
+      - name: Scan only the configured staging application
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ secrets.STAGING_URL }}
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-l WARN'
+          artifact_name: zap-staging-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-staging-reports
+          path: |
+            report_html.html
+            report_json.json
+            report_md.md
+            report_xml.xml
+          if-no-files-found: warn
+          retention-days: 30
+
+  production-approval:
+    name: Production approval gate (deployment not configured)
+    if: github.ref == 'refs/heads/main'
+    needs: [quality, integration, build, e2e, load, dast]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Production deployment insertion point
+        run: |
+          echo 'All release checks and staging DAST passed; production environment approval was granted.'
+          echo 'No production deployment target is configured. Add the approved deployment action here when a target is selected.'

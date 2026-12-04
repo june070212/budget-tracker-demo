@@ -1,0 +1,11 @@
+# Unresolved implementation assumptions
+
+The planning questions below remain unresolved as product decisions. For implementation continuity, this phase uses the following reversible assumptions; none should be treated as approved product policy.
+
+1. **Routes and Overview/Reports composition:** Use the approved screen-brief route `/` for Overview and `/reports` for Reports; `/summary` redirects to `/`. Chosen to match the reviewed mockup and keep the Overview as the post-setup destination. Source conflict: screen briefs/UI preview versus technical route guidance.
+2. **Approaching-budget threshold:** This phase uses 80% for the approaching state, following the PRD and technical specification; the budget screen brief says 90%. This is a reversible implementation assumption, not an approved product decision. Status comparisons use exact bigint minor-unit arithmetic.
+3. **Custom categories:** Keep version-1 categories seeded and read-only initially. This follows the technical data model and keeps the initial dataset simple; the PRD also describes user-created categories. No category editor is implemented in this phase.
+4. **Six-month chart series:** The phase 4 implementation shows both income and expenses, following the technical requirements; the report screen brief depicts expenses only. This is a reversible implementation assumption, not an approved product decision; the series can be narrowed to expenses if the product owner chooses that option. Source conflict: report screen brief versus technical requirements.
+5. **Currency changes after records exist:** Lock currency whenever a transaction or budget exists, following the technical specification. The PRD permits an explicitly confirmed change; no currency conversion occurs. Settings UI and service enforce this reversible assumption and explain the lock; no currency conversion is performed.
+
+These are still unresolved product decisions, not approved policy. The assumptions above are reflected in the current implementation; revisit them with the product owner before changing affected behavior. Currency locking is implemented in both the settings service and UI; changing that assumption later may require an explicit confirmation and migration policy.

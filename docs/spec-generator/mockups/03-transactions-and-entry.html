@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+<title>Transactions and entry · Budget Tracker</title>
+<style>
+:root {
+  --primary: #166534;
+  --accent: #1D4ED8;
+  --background: #F6F8F5;
+  --surface: #FFFFFF;
+  --text: #17251D;
+  --muted: #536359;
+  --border: #829187;
+  --danger: #B42318;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+button, input, select, textarea { font: inherit; }
+button, select { cursor: pointer; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+a { color: inherit; text-decoration: none; }
+button { color: var(--text); }
+svg { display: block; flex-shrink: 0; }
+.numbers { font-variant-numeric: tabular-nums; }
+.app { width: calc(100% - 440px); min-height: 100vh; display: flex; }
+.sidebar {
+  width: 176px;
+  flex: 0 0 176px;
+  min-height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid rgba(130,145,135,.32);
+  padding: 27px 12px 20px;
+  display: flex;
+  flex-direction: column;
+}
+.brand { display: flex; align-items: center; gap: 9px; padding: 0 9px; line-height: 1.2; }
+.brand-mark {
+  width: 34px; height: 38px; border-radius: 12px;
+  background: var(--primary); color: white; display: grid; place-items: center;
+}
+.brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.4px; }
+.brand-name span { display: block; }
+.nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--muted); margin: 40px 13px 10px; font-weight: 700; }
+nav { display: grid; gap: 5px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 12px; min-height: 46px; border-radius: 12px; font-size: 12px; font-weight: 550; color: var(--muted); }
+.nav-item svg { width: 18px; height: 18px; }
+.nav-item.active { background: rgba(22,101,52,.09); color: var(--primary); font-weight: 750; }
+.sidebar-bottom { margin-top: auto; padding-top: 40px; }
+.local-card { margin: 16px 6px 0; padding: 13px 10px; border: 1px solid rgba(130,145,135,.4); border-radius: 12px; }
+.local-card strong { display: flex; align-items: center; gap: 7px; color: var(--primary); font-size: 11px; }
+.local-card p { color: var(--muted); margin: 7px 0 0; font-size: 11px; line-height: 1.6; }
+.workspace { flex: 1; min-width: 0; padding: 27px 24px 24px; }
+.topline { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; margin-bottom: 24px; }
+.breadcrumb { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(22,101,52,.1); color: var(--primary); font-size: 10px; font-weight: 750; }
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.25; letter-spacing: -1px; }
+.subtitle { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+.button { border: 1px solid var(--border); min-height: 44px; padding: 10px 15px; border-radius: 12px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--surface); white-space: nowrap; }
+.button-primary { color: white; background: var(--primary); border-color: var(--primary); }
+.add-button { font-size: 12px; padding: 10px 12px; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0; }
+.stat { background: var(--surface); border: 1px solid rgba(130,145,135,.35); border-radius: 12px; padding: 14px 13px; }
+.stat-label { color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+.stat-label .arrow { color: var(--primary); font-size: 15px; font-weight: 700; line-height: 1; }
+.stat.expense .arrow { color: var(--danger); }
+.stat-value { margin-top: 8px; font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.7px; font-variant-numeric: tabular-nums; }
+.stat:first-child .stat-value { color: var(--primary); }
+.stat-detail { font-size: 10px; color: var(--muted); margin-top: 5px; }
+.filters { background: var(--surface); border: 1px solid rgba(130,145,135,.35); border-radius: 12px; padding: 14px; margin-bottom: 18px; }
+.filter-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 10px; }
+.filter-grid label { font-size: 11px; color: var(--muted); font-weight: 650; display: block; margin-bottom: 5px; }
+.filter-grid select { width: 100%; min-height: 44px; padding: 8px; font-size: 11px; background: white; color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+.filter-bottom { display: flex; justify-content: space-between; align-items: center; min-height: 35px; margin-top: 5px; }
+.result-count { font-size: 11px; color: var(--muted); }
+.clear-button { color: var(--accent); background: transparent; border: 0; font-size: 11px; min-height: 44px; padding: 8px 0 8px 16px; font-weight: 600; }
+.table-panel { background: white; border: 1px solid rgba(130,145,135,.35); border-radius: 12px; overflow: hidden; }
+.table-heading { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-bottom: 1px solid rgba(130,145,135,.25); }
+.table-heading h2 { margin: 0; font-size: 13px; font-weight: 700; }
+.table-heading span { font-size: 10px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+thead { background: var(--background); }
+th { padding: 11px 9px; text-align: left; color: var(--muted); font-size: 10px; font-weight: 650; }
+td { padding: 13px 9px; border-top: 1px solid rgba(130,145,135,.22); height: 54px; vertical-align: middle; }
+th:first-child, td:first-child { padding-left: 14px; }
+th:last-child, td:last-child { padding-right: 14px; text-align: right; }
+th:nth-child(1) { width: 13%; }
+th:nth-child(2) { width: 19%; }
+th:nth-child(3) { width: 29%; }
+th:nth-child(4) { width: 16%; }
+th:nth-child(5) { width: 23%; }
+td a { display: inline-flex; align-items: center; min-height: 30px; font-weight: 650; }
+td.note { color: var(--muted); }
+.amount { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.income { color: var(--primary); }
+.type { font-size: 10px; white-space: nowrap; }
+.type.expense { color: var(--muted); }
+.type.income { color: var(--primary); }
+.table-footer { border-top: 1px solid rgba(130,145,135,.25); display: flex; justify-content: space-between; align-items: center; min-height: 57px; padding: 6px 14px; font-size: 10px; color: var(--muted); }
+.pagination { display: flex; align-items: center; gap: 8px; }
+.page-button { width: 44px; height: 44px; border: 1px solid rgba(130,145,135,.5); border-radius: 8px; background: white; display: grid; place-items: center; }
+.page-button:disabled { opacity: .45; }
+.workspace-footnote { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); margin-top: 16px; }
+.backdrop { position: fixed; inset: 0 440px 0 0; background: rgba(23,37,29,.17); z-index: 5; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 440px;
+  z-index: 10; background: var(--surface);
+  box-shadow: -10px 0 40px rgba(23,37,29,.12);
+  display: flex; flex-direction: column;
+}
+.drawer-header { padding: 25px 28px 22px; border-bottom: 1px solid rgba(130,145,135,.3); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.eyebrow { color: var(--primary); font-size: 10px; font-weight: 750; letter-spacing: 1.7px; text-transform: uppercase; margin: 0 0 5px; }
+.drawer h2 { margin: 0; font-size: 23px; line-height: 1.4; letter-spacing: -.7px; }
+.drawer-subtitle { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.icon-button { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid rgba(130,145,135,.5); border-radius: 12px; background: white; display: grid; place-items: center; margin-top: 1px; }
+.entry-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.form-content { padding: 23px 28px 20px; overflow-y: auto; flex: 1; }
+.segment-label { font-size: 12px; font-weight: 650; margin: 0 0 9px; }
+.segmented { display: flex; padding: 4px; border: 1px solid rgba(130,145,135,.45); background: var(--background); border-radius: 12px; margin: 0 0 23px; }
+.segment-option { flex: 1; position: relative; }
+.segment-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.segment-option label { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 650; }
+.segment-option input:checked + label { background: white; box-shadow: 0 1px 5px rgba(23,37,29,.1); color: var(--text); }
+.segment-option input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.expense-icon { width: 20px; height: 20px; border-radius: 50%; background: rgba(180,35,24,.08); color: var(--danger); display: grid; place-items: center; font-size: 15px; }
+.income-icon { color: var(--primary); font-size: 17px; }
+.field { margin-bottom: 19px; }
+.field-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
+.required { color: var(--muted); font-size: 10px; font-weight: 450; }
+.control { width: 100%; min-height: 48px; color: var(--text); background: white; border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; }
+.amount-control { display: flex; align-items: center; border: 2px solid var(--primary); border-radius: 12px; min-height: 62px; box-shadow: 0 0 0 3px rgba(22,101,52,.08); padding: 0 14px; }
+.amount-symbol { color: var(--muted); font-size: 24px; margin-right: 9px; }
+.amount-control input { min-width: 0; width: 100%; border: 0; background: transparent; padding: 10px 0; color: var(--text); font-size: 28px; font-weight: 650; letter-spacing: -.7px; font-variant-numeric: tabular-nums; outline-offset: 0; }
+.currency-code { font-size: 11px; font-weight: 650; color: var(--muted); border-left: 1px solid rgba(130,145,135,.4); padding-left: 13px; margin-left: 10px; }
+.helper { font-size: 11px; line-height: 1.55; color: var(--muted); margin: 8px 0 0; }
+.date-control { font-variant-numeric: tabular-nums; }
+textarea.control { resize: none; height: 80px; line-height: 1.6; }
+.note-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; margin-top: 5px; }
+.privacy-note { display: flex; align-items: flex-start; gap: 10px; background: var(--background); border: 1px solid rgba(130,145,135,.26); border-radius: 12px; padding: 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.privacy-note svg { color: var(--primary); margin-top: 2px; }
+.privacy-note strong { color: var(--text); font-weight: 650; }
+.drawer-footer { border-top: 1px solid rgba(130,145,135,.35); padding: 15px 28px 22px; background: white; }
+.unsaved { font-size: 11px; color: var(--muted); margin: 0 0 12px; display: flex; align-items: center; gap: 7px; }
+.unsaved-dot { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; }
+.actions { display: flex; gap: 10px; }
+.actions .button { min-height: 48px; font-size: 13px; }
+.actions .button-primary { flex: 1; }
+.actions .cancel { min-width: 97px; }
+.mobile-cards { display: none; }
+@media (min-height: 850px) {
+  .form-content { padding-top: 28px; }
+  .field { margin-bottom: 24px; }
+}
+@media (max-width: 1050px) and (min-width: 701px) {
+  .sidebar { width: 74px; flex-basis: 74px; padding-inline: 10px; }
+  .brand { padding: 0; justify-content: center; }
+  .brand-name, .nav-label, .nav-item span, .local-card { display: none; }
+  nav { margin-top: 36px; }
+  .nav-item { justify-content: center; padding: 12px; }
+  .workspace { padding-inline: 18px; }
+  .page-heading { align-items: flex-start; flex-direction: column; }
+  .summary { gap: 6px; }
+  .stat { padding: 12px 8px; }
+  .stat-value { font-size: 17px; }
+}
+@media (max-width: 700px) {
+  .app { width: 100%; }
+  .sidebar { display: none; }
+  .workspace { padding: 22px 18px; }
+  .backdrop { inset: 0; }
+  .drawer { width: 100%; box-shadow: none; }
+  .drawer-header { padding: 20px; }
+  .drawer h2 { font-size: 22px; }
+  .form-content { padding: 22px 20px; }
+  .drawer-footer { padding: 14px 20px max(18px, env(safe-area-inset-bottom)); }
+  .desktop-table { display: none; }
+  .mobile-cards { display: grid; }
+  .transaction-card { padding: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; }
+  .transaction-card p { margin: 3px 0; color: var(--muted); font-size: 12px; }
+  .transaction-card strong { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="app" inert>
+  <aside class="sidebar" aria-label="Application sidebar">
+    <a class="brand" href="#" aria-label="Budget Tracker home">
+      <span class="brand-mark">
+        <svg width="23" height="23" viewbox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 17v-4m7 4V8m7 9V4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          <path d="M4 21h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name"><span>Budget</span><span>Tracker</span></span>
+    </a>
+    <p class="nav-label">Your money</p>
+    <nav aria-label="Main navigation">
+      <a class="nav-item" href="#">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="nav-item active" href="#" aria-current="page">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>
+        <span>Transactions</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-13 5h4M7 3v4m10-4v4"/></svg>
+        <span>Budgets</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7M2 21h20"/></svg>
+        <span>Reports</span>
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <a class="nav-item" href="#">
+        <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 3-.8 2.4-2.4.5-1.6 2.8.8 2.3-1.6 1.8 1.6 2.8 2.4.4.8 2.5h3.2l1.6-1.8 2.4.5 1.6-2.8-.8-2.3 1.6-1.8-1.6-2.8-2.4-.4L13 3Z"/><circle cx="10.6" cy="10.8" r="3"/></svg>
+        <span>Settings &amp; backup</span>
+      </a>
+      <div class="local-card">
+        <strong>
+          <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
+          Private by default
+        </strong>
+        <p>Your finances stay<br>on this device.</p>
+      </div>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <div class="topline">
+      <div class="breadcrumb"><span>Your workspace</span><span aria-hidden="true">/</span><span>Transactions</span></div>
+      <span class="avatar" aria-label="Personal workspace">JD</span>
+    </div>
+    <header class="page-heading">
+      <div>
+        <h1>Transactions</h1>
+        <p class="subtitle">A little clarity for every dollar.</p>
+      </div>
+      <button class="button button-primary add-button" type="button" aria-haspopup="dialog">
+        <svg width="15" height="15" viewbox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        Add transaction
+      </button>
+    </header>
+
+    <section class="summary" aria-label="October 2026 totals, all transactions">
+      <article class="stat">
+        <div class="stat-label"><span class="arrow" aria-hidden="true">↗</span> Income</div>
+        <div class="stat-value">$4,650.00</div>
+        <div class="stat-detail">2 transactions</div>
+      </article>
+      <article class="stat expense">
+        <div class="stat-label"><span class="arrow" aria-hidden="true">↘</span> Expenses</div>
+        <div class="stat-value">$2,450.00</div>
+        <div class="stat-detail">9 transactions</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">Net this month</div>
+        <div class="stat-value">$2,200.00</div>
+        <div class="stat-detail">Income minus expenses</div>
+      </article>
+    </section>
+
+    <section class="filters" aria-label="Filter transactions">
+      <div class="filter-grid">
+        <div>
+          <label for="month-filter">Month</label>
+          <select id="month-filter"><option selected>October 2026</option><option>November 2026</option><option>September 2026</option></select>
+        </div>
+        <div>
+          <label for="type-filter">Transaction type</label>
+          <select id="type-filter"><option selected>All types</option><option>Expense</option><option>Income</option></select>
+        </div>
+        <div>
+          <label for="category-filter">Category</label>
+          <select id="category-filter"><option selected>All categories</option><option>Food</option><option>Housing</option><option>Salary</option></select>
+        </div>
+      </div>
+      <div class="filter-bottom">
+        <span class="result-count"><strong>11 transactions</strong> in October</span>
+        <button class="clear-button" type="button">Clear filters</button>
+      </div>
+    </section>
+
+    <section class="table-panel" aria-labelledby="transaction-list-title">
+      <div class="table-heading">
+        <h2 id="transaction-list-title">Your transactions</h2>
+        <span>Newest first ↓</span>
+      </div>
+      <table class="desktop-table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Note</th><th scope="col">Type</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+          <tr><td class="numbers">Oct 24</td><td><a href="#" aria-label="Edit October 24 Food expense, 64 dollars and 35 cents">Food</a></td><td class="note">Weekly groceries</td><td><span class="type expense">↘ Expense</span></td><td class="amount">−$64.35</td></tr>
+          <tr><td class="numbers">Oct 23</td><td><a href="#" aria-label="Edit October 23 Shopping expense">Shopping</a></td><td class="note">Winter essentials</td><td><span class="type expense">↘ Expense</span></td><td class="amount">−$150.00</td></tr>
+          <tr><td class="numbers">Oct 21</td><td><a href="#" aria-label="Edit October 21 Transport expense">Transport</a></td><td class="note">Fuel &amp; parking</td><td><span class="type expense">↘ Expense</span></td><td class="amount">−$85.00</td></tr>
+          <tr><td class="numbers">Oct 18</td><td><a href="#" aria-label="Edit October 18 Food expense">Food</a></td><td class="note">Groceries &amp; meals</td><td><span class="type expense">↘ Expense</span></td><td class="amount">−$315.00</td></tr>
+          <tr><td class="numbers">Oct 15</td><td><a href="#" aria-label="Edit October 15 Freelance income">Freelance</a></td><td class="note">Design project</td><td><span class="type income">↗ Income</span></td><td class="amount income">+$450.00</td></tr>
+          <tr><td class="numbers">Oct 12</td><td><a href="#" aria-label="Edit October 12 Health expense">Health</a></td><td class="note">Dental checkup</td><td><span class="type expense">↘ Expense</span></td><td class="amount">−$120.00</td></tr>
+        </tbody>
+      </table>
+      <div class="mobile-cards" aria-label="Transaction cards">
+        <article class="transaction-card"><div><a href="#"><strong>Food · Oct 24</strong></a><p>Weekly groceries</p><p>Type: Expense</p></div><strong class="amount">−$64.35</strong></article>
+        <article class="transaction-card"><div><a href="#"><strong>Shopping · Oct 23</strong></a><p>Winter essentials</p><p>Type: Expense</p></div><strong class="amount">−$150.00</strong></article>
+        <article class="transaction-card"><div><a href="#"><strong>Freelance · Oct 15</strong></a><p>Design project</p><p>Type: Income</p></div><strong class="amount income">+$450.00</strong></article>
+      </div>
+      <div class="table-footer">
+        <span>Showing 1–6 of 11</span>
+        <div class="pagination">
+          <button type="button" class="page-button" aria-label="Previous page" disabled>‹</button>
+          <span>1 of 2</span>
+          <button type="button" class="page-button" aria-label="Next page">›</button>
+        </div>
+      </div>
+    </section>
+    <p class="workspace-footnote">
+      <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Stored locally. Only you can see your transactions.
+    </p>
+  </main>
+</div>
+
+<div class="backdrop" aria-hidden="true"></div>
+
+<section class="drawer" role="dialog" aria-modal="true" aria-labelledby="entry-title" aria-describedby="entry-description">
+  <header class="drawer-header">
+    <div>
+      <p class="eyebrow">Make it count</p>
+      <h2 id="entry-title">Add transaction</h2>
+      <p class="drawer-subtitle" id="entry-description">The small details make the big picture.</p>
+    </div>
+    <button class="icon-button" type="button" aria-label="Close transaction entry">
+      <svg width="18" height="18" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+
+  <form class="entry-form">
+    <div class="form-content">
+      <p class="segment-label" id="transaction-type-label">Transaction type</p>
+      <div class="segmented" role="group" aria-labelledby="transaction-type-label">
+        <div class="segment-option">
+          <input type="radio" name="entry-type" id="expense-type" value="expense" checked>
+          <label for="expense-type"><span class="expense-icon" aria-hidden="true">↘</span> Expense</label>
+        </div>
+        <div class="segment-option">
+          <input type="radio" name="entry-type" id="income-type" value="income">
+          <label for="income-type"><span class="income-icon" aria-hidden="true">↗</span> Income</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="amount"><span>Amount</span><span class="required">Required</span></label>
+        <div class="amount-control">
+          <span class="amount-symbol" aria-hidden="true">$</span>
+          <input type="text" inputmode="decimal" id="amount" name="amount" value="64.35" required pattern="[0-9]+(\.[0-9]{1,2})?" aria-describedby="amount-help amount-currency">
+          <span class="currency-code" id="amount-currency">USD</span>
+        </div>
+        <p class="helper" id="amount-help">Enter an amount greater than 0, with up to 2 decimal places.<br>Amounts are saved exactly, never rounded.</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="entry-category"><span>Category</span><span class="required">Required</span></label>
+        <select class="control" id="entry-category" name="category" required aria-describedby="category-help">
+          <option value="food" selected>Food</option>
+          <option value="housing">Housing</option>
+          <option value="transport">Transport</option>
+          <option value="bills">Bills &amp; utilities</option>
+          <option value="shopping">Shopping</option>
+          <option value="health">Health</option>
+          <option value="entertainment">Entertainment</option>
+          <option value="other">Other expenses</option>
+        </select>
+        <p class="helper" id="category-help">Showing expense categories.</p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="entry-date"><span>Date</span><span class="required">Required</span></label>
+        <input class="control date-control" type="date" id="entry-date" name="date" value="2026-10-24" required>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="entry-note"><span>Note</span><span class="required">Optional</span></label>
+        <textarea class="control" id="entry-note" name="note" maxlength="200" aria-describedby="note-help">Weekly groceries</textarea>
+        <div class="note-meta" id="note-help"><span>A little context for later.</span><span class="numbers">16 / 200</span></div>
+      </div>
+
+      <div class="privacy-note">
+        <svg width="17" height="17" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
+        <div><strong>Your money, your business.</strong><br>This transaction will be saved on this device.</div>
+      </div>
+    </div>
+
+    <footer class="drawer-footer">
+      <p class="unsaved"><span class="unsaved-dot" aria-hidden="true"></span>Unsaved entry · Save to keep your changes.</p>
+      <div class="actions">
+        <button class="button cancel" type="button">Cancel</button>
+        <button class="button button-primary" type="button">
+          <svg width="17" height="17" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          Save transaction
+        </button>
+      </div>
+    </footer>
+  </form>
+</section>
+</body>
+</html>

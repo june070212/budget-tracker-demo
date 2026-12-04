@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  
+  <title>Category budgets · Budget Tracker</title>
+  <style>
+    :root {
+      --primary: #166534;
+      --primary-text: #FFFFFF;
+      --accent: #1D4ED8;
+      --background: #F6F8F5;
+      --surface: #FFFFFF;
+      --text: #17251D;
+      --muted: #536359;
+      --border: #829187;
+      --danger: #B42318;
+      --success: #166534;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    button { cursor: pointer; }
+    svg { display: block; flex-shrink: 0; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 218px;
+      padding: 28px 16px 20px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--text); font-weight: 750; font-size: 17px; letter-spacing: -.5px; }
+    .brand-mark { width: 34px; height: 36px; border-radius: 12px; background: var(--primary); color: white; display: grid; place-items: center; }
+    .workspace-label { margin: 34px 14px 12px; color: var(--muted); font-size: 10px; letter-spacing: 1.7px; font-weight: 750; text-transform: uppercase; }
+    nav { display: grid; gap: 6px; }
+    nav a { min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--muted); border-radius: 12px; font-size: 13px; font-weight: 550; }
+    nav a[aria-current="page"] { color: var(--primary); background: #EAF2E9; font-weight: 750; }
+    nav a[aria-current="page"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-left: auto; }
+    .sidebar-bottom { margin-top: auto; }
+    .privacy { margin: 20px 8px 0; padding: 16px 10px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+    .privacy-title { display: flex; align-items: center; gap: 7px; color: var(--primary); font-weight: 650; margin-bottom: 5px; }
+    .privacy .icon { width: 15px; height: 15px; }
+    main { margin-left: 218px; padding: 28px 32px 22px; max-width: 1440px; }
+    .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .eyebrow { color: var(--muted); font-size: 11px; font-weight: 650; margin: 0 0 4px; }
+    h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.9px; margin: 0; font-weight: 750; }
+    .subtitle { color: var(--muted); margin: 7px 0 0; font-size: 13px; }
+    .month-picker { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); flex-shrink: 0; overflow: hidden; }
+    .month-picker button { background: transparent; border: 0; color: var(--text); min-width: 44px; height: 44px; display: grid; place-items: center; }
+    .month-picker .month { display: flex; gap: 9px; padding: 0 10px; font-weight: 650; min-width: 157px; }
+    .month-picker .icon { width: 17px; height: 17px; }
+    .month-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin: 20px 0 17px; }
+    .month-note .icon { width: 16px; height: 16px; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .summary-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 15px 18px; position: relative; }
+    .summary-label { font-size: 12px; color: var(--muted); margin: 0 0 4px; font-weight: 550; }
+    .summary-value { margin: 0; font-size: 27px; line-height: 1.25; font-weight: 750; letter-spacing: -.7px; font-variant-numeric: tabular-nums; }
+    .summary-detail { margin: 5px 0 0; font-size: 11px; color: var(--muted); }
+    .summary-card.remaining { background: #EDF4EC; border-color: var(--primary); }
+    .remaining .summary-value { color: var(--primary); }
+    .summary-symbol { position: absolute; top: 16px; right: 16px; color: var(--muted); }
+    .warning-note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; margin: 10px 0 20px; }
+    .warning-note .icon { width: 15px; height: 15px; }
+    .budget-panel { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; gap: 12px; border-bottom: 1px solid var(--border); }
+    h2 { font-size: 15px; margin: 0; font-weight: 700; }
+    .panel-heading span { font-size: 11px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { text-align: left; color: var(--muted); font-size: 10px; letter-spacing: .5px; text-transform: uppercase; font-weight: 650; background: #F6F8F5; padding: 10px 10px; }
+    th:first-child, td:first-child { padding-left: 18px; }
+    th:last-child, td:last-child { padding-right: 15px; }
+    td { padding: 10px; border-top: 1px solid #DCE2DD; height: 65px; vertical-align: middle; font-size: 12px; }
+    .category-col { width: 21%; }
+    .amount-col { width: 12%; }
+    .remaining-col { width: 14%; }
+    .progress-col { width: 29%; }
+    .action-col { width: 12%; }
+    .numeric { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .category-link { display: flex; align-items: center; gap: 9px; color: var(--text); font-weight: 650; min-height: 44px; }
+    .category-icon { display: grid; place-items: center; width: 30px; height: 32px; border-radius: 10px; background: #F0F3EF; color: var(--muted); flex-shrink: 0; }
+    .category-icon .icon { width: 17px; height: 17px; }
+    .status-line { display: flex; justify-content: space-between; gap: 5px; align-items: center; font-size: 10px; margin-bottom: 7px; }
+    .status { display: flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
+    .status .icon { width: 12px; height: 12px; stroke-width: 2; }
+    .percent { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .healthy { color: var(--success); }
+    .danger { color: var(--danger); }
+    .progress { height: 6px; border-radius: 12px; overflow: hidden; background: #E8EDE7; }
+    .fill { height: 100%; background: var(--primary); border-radius: 12px; }
+    .fill.over { background: var(--danger); }
+    .fill.near { background: var(--muted); }
+    .edit-button { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 5px; width: 100%; border: 0; background: transparent; color: var(--accent); font-weight: 600; font-size: 11px; border-radius: 12px; }
+    .selected td { background: #FCF5F3; }
+    .selected .category-icon { background: #F5E5E0; color: var(--danger); }
+    .editor-row td { height: auto; padding: 0 18px 13px; background: #FCF5F3; border-top: 0; }
+    .editor { display: flex; align-items: flex-end; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .editor-label { font-size: 11px; font-weight: 700; display: block; margin-bottom: 5px; }
+    .input-wrap { position: relative; width: 160px; }
+    .currency { position: absolute; left: 12px; top: 11px; color: var(--muted); }
+    input { width: 100%; height: 44px; padding: 9px 12px 9px 27px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface); font-variant-numeric: tabular-nums; }
+    .button { min-height: 44px; border-radius: 12px; padding: 9px 16px; font-size: 12px; font-weight: 650; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    .button.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+    .editor-help { margin: 0 0 3px auto; color: var(--muted); font-size: 10px; max-width: 230px; line-height: 1.6; }
+    .below-table { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; font-size: 11px; color: var(--muted); }
+    .below-table a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+    .mobile-label { display: none; }
+    @media (min-width: 1450px) { main { margin-right: auto; margin-left: max(218px, calc((100vw - 1200px) / 2)); } }
+    @media (max-width: 1080px) and (min-width: 761px) {
+      .sidebar { width: 190px; padding-left: 10px; padding-right: 10px; }
+      main { margin-left: 190px; padding-left: 20px; padding-right: 20px; }
+      .brand { font-size: 15px; }
+      .category-icon { display: none; }
+      td { padding-left: 6px; padding-right: 6px; }
+      .editor-help { max-width: 150px; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; padding: 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .workspace-label, .sidebar-bottom { display: none; }
+      nav { display: flex; overflow-x: auto; gap: 6px; margin-top: 16px; }
+      nav a { flex-shrink: 0; padding: 10px; font-size: 12px; }
+      nav a .icon { display: none; }
+      main { margin: 0; padding: 23px 16px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 18px; }
+      h1 { font-size: 26px; }
+      .month-picker { width: 100%; justify-content: space-between; }
+      .month-note { align-items: flex-start; line-height: 1.6; }
+      .month-note .icon { margin-top: 3px; flex-shrink: 0; }
+      .summary { gap: 8px; }
+      .summary-card { padding: 12px 9px; }
+      .summary-value { font-size: clamp(17px, 4.7vw, 25px); letter-spacing: -.6px; }
+      .summary-label { font-size: 10px; min-height: 30px; }
+      .summary-detail { font-size: 10px; }
+      .summary-symbol { display: none; }
+      .warning-note { align-items: flex-start; }
+      .warning-note .icon { flex-shrink: 0; margin-top: 1px; }
+      .budget-panel { border: 0; background: transparent; overflow: visible; }
+      .panel-heading { padding: 0 0 12px; border: 0; }
+      table, tbody { display: block; }
+      thead { display: none; }
+      tr { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; padding: 12px; gap: 10px; }
+      td, th:first-child, td:first-child, td:last-child { padding: 0; border: 0; height: auto; }
+      td:first-child { grid-column: 1 / 3; }
+      td.numeric { grid-row: 2; text-align: left; }
+      .mobile-label { display: block; font-size: 10px; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
+      td.progress-cell { grid-column: 1 / -1; grid-row: 3; padding-top: 6px; }
+      td.action { grid-column: 3; grid-row: 1; }
+      .status-line { font-size: 12px; }
+      .progress { height: 8px; }
+      .selected { margin-bottom: 0; border-bottom: 0; border-radius: 12px 12px 0 0; background: #FCF5F3; }
+      .selected td { background: transparent; }
+      tr.editor-row { display: block; border-top: 0; border-radius: 0 0 12px 12px; background: #FCF5F3; padding: 12px; }
+      .editor-row td { display: block; padding: 0; }
+      .editor { flex-wrap: wrap; padding: 12px; gap: 8px; }
+      .editor-field { width: 100%; }
+      .input-wrap { width: 100%; }
+      .editor-help { order: 4; max-width: none; width: 100%; margin-top: 3px; }
+      .below-table { align-items: flex-start; flex-direction: column; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Application sidebar">
+    <a class="brand" href="#" aria-label="Budget Tracker home">
+      <span class="brand-mark">
+        <svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M5 18V11M12 18V6M19 18V3"/><path d="M3 21h18"/></svg>
+      </span>
+      Budget Tracker
+    </a>
+    <p class="workspace-label">Your money, clearly</p>
+    <nav aria-label="Main navigation">
+      <a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Monthly overview</a>
+      <a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>Transactions</a>
+      <a href="#" aria-current="page"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M7 3v4m10-4v4M7 14h4m-4 3h7"/></svg>Category budgets</a>
+      <a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9A9 9 0 0 0 12 3Z"/><path d="M8 4a9 9 0 1 0 12 12"/></svg>Spending reports</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <nav aria-label="Preferences">
+        <a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="11" r="3"/></svg>Settings &amp; backup</a>
+        <a href="#"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Welcome &amp; currency</a>
+      </nav>
+      <div class="privacy">
+        <div class="privacy-title"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Private by default</div>
+        Your financial data stays<br>on this device.
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">PLAN YOUR MONTH</p>
+        <h1>Category budgets</h1>
+        <p class="subtitle">Give every category a little direction.</p>
+      </div>
+      <div class="month-picker" role="group" aria-label="Budget month">
+        <button type="button" aria-label="Previous month"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button type="button" class="month" aria-label="Choose month, October 2026"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>October 2026</button>
+        <button type="button" aria-label="Next month"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+    </header>
+
+    <p class="month-note"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/></svg>Budgets apply only to this month. Unused amounts do not carry over.</p>
+
+    <section class="summary" aria-label="October budget summary">
+      <article class="summary-card">
+        <p class="summary-label">Total budgeted</p>
+        <svg class="icon summary-symbol" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-6 5h3"/></svg>
+        <p class="summary-value">$2,550.00</p>
+        <p class="summary-detail">Across 6 expense categories</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">Actual spending</p>
+        <svg class="icon summary-symbol" viewbox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17l-3-2-4 2-4-2-3 2V4Z"/><path d="M9 8h6m-6 4h6"/></svg>
+        <p class="summary-value">$2,450.00</p>
+        <p class="summary-detail">In budgeted categories only</p>
+      </article>
+      <article class="summary-card remaining">
+        <p class="summary-label">Net remaining</p>
+        <svg class="icon summary-symbol" viewbox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        <p class="summary-value">$100.00</p>
+        <p class="summary-detail">Total budget minus spending</p>
+      </article>
+    </section>
+
+    <p class="warning-note"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.1"/></svg>Net remaining does not cancel individual category warnings. Food is over budget.</p>
+
+    <section class="budget-panel" aria-labelledby="category-heading">
+      <div class="panel-heading">
+        <h2 id="category-heading">Your category limits</h2>
+        <span>6 categories · USD</span>
+      </div>
+      <table aria-label="October 2026 expense category budgets">
+        <thead>
+          <tr>
+            <th scope="col" class="category-col">Category</th>
+            <th scope="col" class="amount-col numeric">Limit</th>
+            <th scope="col" class="amount-col numeric">Spent</th>
+            <th scope="col" class="remaining-col numeric">Remaining</th>
+            <th scope="col" class="progress-col">Budget progress</th>
+            <th scope="col" class="action-col"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="#" class="category-link" aria-label="View Housing transactions for October 2026"><span class="category-icon"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></span>Housing</a></td>
+            <td class="numeric"><span class="mobile-label">Limit</span>$1,200.00</td>
+            <td class="numeric"><span class="mobile-label">Spent</span>$1,200.00</td>
+            <td class="numeric"><span class="mobile-label">Remaining</span>$0.00</td>
+            <td class="progress-cell">
+              <div class="status-line"><span class="status"><svg class="icon" viewbox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5 8h6"/></svg>At limit</span><span class="percent">100%</span></div>
+              <div class="progress" role="progressbar" aria-label="Housing budget spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%, at limit"><div class="fill near" style="width:100%"></div></div>
+            </td>
+            <td class="action"><button class="edit-button" type="button" aria-label="Edit Housing limit">Edit limit</button></td>
+          </tr>
+          <tr class="selected">
+            <td><a href="#" class="category-link" aria-label="View Food transactions for October 2026"><span class="category-icon"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18M19 21V3c-4 2-4 9 0 10"/></svg></span>Food</a></td>
+            <td class="numeric"><span class="mobile-label">Limit</span>$500.00</td>
+            <td class="numeric"><span class="mobile-label">Spent</span>$540.00</td>
+            <td class="numeric danger"><span class="mobile-label">Exceeded by</span><strong>−$40.00</strong></td>
+            <td class="progress-cell">
+              <div class="status-line"><span class="status danger"><svg class="icon" viewbox="0 0 16 16" aria-hidden="true"><path d="m8 2 7 12H1L8 2Z"/><path d="M8 6v3m0 2v.1"/></svg>Over budget</span><span class="percent danger">108%</span></div>
+              <div class="progress" role="progressbar" aria-label="Food budget spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="108% spent, over budget by 40 dollars"><div class="fill over" style="width:100%"></div></div>
+            </td>
+            <td class="action"><button class="edit-button" type="button" aria-label="Edit Food limit" aria-expanded="true" aria-controls="food-editor">Edit limit</button></td>
+          </tr>
+          <tr class="editor-row">
+            <td colspan="6">
+              <form class="editor" id="food-editor" aria-label="Edit Food monthly budget">
+                <div class="editor-field">
+                  <label class="editor-label" for="food-limit">Food limit · October</label>
+                  <div class="input-wrap"><span class="currency" aria-hidden="true">$</span><input id="food-limit" name="food-limit" type="text" inputmode="decimal" value="500.00" aria-describedby="limit-help" aria-label="Food limit in US dollars"></div>
+                </div>
+                <button class="button primary" type="button">Save limit</button>
+                <button class="button" type="button">Cancel</button>
+                <p class="editor-help" id="limit-help">Use a positive amount with up to 2 decimals.<br>Leave blank for “No budget set”.</p>
+              </form>
+            </td>
+          </tr>
+          <tr>
+            <td><a href="#" class="category-link" aria-label="View Transport transactions for October 2026"><span class="category-icon"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m5 7 2-4h10l2 4 2 3v8H3v-8l2-3ZM5 7h14M3 12h18M6 18v3m12-3v3M6 15h1m10 0h1"/></svg></span>Transport</a></td>
+            <td class="numeric"><span class="mobile-label">Limit</span>$250.00</td>
+            <td class="numeric"><span class="mobile-label">Spent</span>$210.00</td>
+            <td class="numeric"><span class="mobile-label">Remaining</span>$40.00</td>
+            <td class="progress-cell">
+              <div class="status-line"><span class="status healthy"><svg class="icon" viewbox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>Within budget</span><span class="percent">84%</span></div>
+              <div class="progress" role="progressbar" aria-label="Transport budget spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="84" aria-valuetext="84%, within budget"><div class="fill" style="width:84%"></div></div>
+            </td>
+            <td class="action"><button class="edit-button" type="button" aria-label="Edit Transport limit">Edit limit</button></td>
+          </tr>
+          <tr>
+            <td><a href="#" class="category-link" aria-label="View Entertainment transactions for October 2026"><span class="category-icon"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5ZM15 5v3m0 3v2m0 3v3"/></svg></span>Entertainment</a></td>
+            <td class="numeric"><span class="mobile-label">Limit</span>$200.00</td>
+            <td class="numeric"><span class="mobile-label">Spent</span>$180.00</td>
+            <td class="numeric"><span class="mobile-label">Remaining</span>$20.00</td>
+            <td class="progress-cell">
+              <div class="status-line"><span class="status"><svg class="icon" viewbox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l2 1"/></svg>Near limit</span><span class="percent">90%</span></div>
+              <div class="progress" role="progressbar" aria-label="Entertainment budget spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="90" aria-valuetext="90%, near limit"><div class="fill near" style="width:90%"></div></div>
+            </td>
+            <td class="action"><button class="edit-button" type="button" aria-label="Edit Entertainment limit">Edit limit</button></td>
+          </tr>
+          <tr>
+            <td><a href="#" class="category-link" aria-label="View Utilities transactions for October 2026"><span class="category-icon"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-8l1-7Z"/></svg></span>Utilities</a></td>
+            <td class="numeric"><span class="mobile-label">Limit</span>$250.00</td>
+            <td class="numeric"><span class="mobile-label">Spent</span>$220.00</td>
+            <td class="numeric"><span class="mobile-label">Remaining</span>$30.00</td>
+            <td class="progress-cell">
+              <div class="status-line"><span class="status healthy"><svg class="icon" viewbox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>Within budget</span><span class="percent">88%</span></div>
+              <div class="progress" role="progressbar" aria-label="Utilities budget spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="88" aria-valuetext="88%, within budget"><div class="fill" style="width:88%"></div></div>
+            </td>
+            <td class="action"><button class="edit-button" type="button" aria-label="Edit Utilities limit">Edit limit</button></td>
+          </tr>
+          <tr>
+            <td><a href="#" class="category-link" aria-label="View Other transactions for October 2026"><span class="category-icon"><svg class="icon" viewbox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>Other</a></td>
+            <td class="numeric"><span class="mobile-label">Limit</span>$150.00</td>
+            <td class="numeric"><span class="mobile-label">Spent</span>$100.00</td>
+            <td class="numeric"><span class="mobile-label">Remaining</span>$50.00</td>
+            <td class="progress-cell">
+              <div class="status-line"><span class="status healthy"><svg class="icon" viewbox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>Within budget</span><span class="percent">66.67%</span></div>
+              <div class="progress" role="progressbar" aria-label="Other budget spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66.67" aria-valuetext="66.67%, within budget"><div class="fill" style="width:66.67%"></div></div>
+            </td>
+            <td class="action"><button class="edit-button" type="button" aria-label="Edit Other limit">Edit limit</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <footer class="below-table">
+      <span>Select a category to see its October transactions.</span>
+      <a href="#">View all October transactions →</a>
+    </footer>
+  </main>
+</body>
+</html>

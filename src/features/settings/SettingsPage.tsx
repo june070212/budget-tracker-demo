@@ -64,7 +64,7 @@ export function SettingsPage() {
     setEraseError('');
     try {
       await eraseAllLocalData();
-      window.location.assign('/setup');
+      window.location.assign(`${import.meta.env.BASE_URL}setup`);
     } catch {
       setEraseError('Local data could not be erased. The storage transaction was not completed; your records should remain unchanged. Check browser storage and try again.');
       setErasing(false);

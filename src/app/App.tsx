@@ -13,7 +13,7 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 
 function LaterRoute({ title }: { title: string }) {
   const location = useLocation();
-  return <section className="empty-overview" aria-labelledby="page-title"><p className="eyebrow">Budget Tracker</p><h1 id="page-title">{title}</h1><p className="page-lede">This part of your budget tracker will be added in a later update.</p><p className="route-note">Your records remain stored only in this browser profile.</p><a className="text-button" href="/">Back to overview</a><span className="sr-only">Current route: {location.pathname}</span></section>;
+  return <section className="empty-overview" aria-labelledby="page-title"><p className="eyebrow">Budget Tracker</p><h1 id="page-title">{title}</h1><p className="page-lede">This part of your budget tracker will be added in a later update.</p><p className="route-note">Your records remain stored only in this browser profile.</p><a className="text-button" href={import.meta.env.BASE_URL}>Back to overview</a><span className="sr-only">Current route: {location.pathname}</span></section>;
 }
 
 function MissingRoute() { return <LaterRoute title="Page not found" />; }
@@ -30,7 +30,7 @@ function makeRouter(settings: Settings | undefined, complete: () => void) {
       { path: '/settings', element: <SettingsPage /> },
       { path: '*', element: <MissingRoute /> },
     ] },
-  ]);
+  ], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });
 }
 
 export function App() {

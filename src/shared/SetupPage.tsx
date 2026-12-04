@@ -51,7 +51,7 @@ export function SetupPage({ onCompleted }: { onCompleted: () => void }) {
   return (
     <div className="setup-shell">
       <header className="setup-header">
-        <a className="brand" href="/setup" aria-label="Budget Tracker home"><span className="brand-mark" aria-hidden="true">▥</span>Budget Tracker</a>
+        <a className="brand" href={`${import.meta.env.BASE_URL}setup`} aria-label="Budget Tracker home"><span className="brand-mark" aria-hidden="true">▥</span>Budget Tracker</a>
         <span className="setup-step"><span>1</span> Welcome &amp; currency</span>
       </header>
       <main className="setup-main">

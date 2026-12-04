@@ -30,7 +30,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: release-unit-coverage
@@ -54,7 +54,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run test:integration
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: release-integration-results
@@ -79,7 +79,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: budget-tracker-release
           path: dist/
@@ -106,7 +106,7 @@ jobs:
           path: dist/
       - run: npx playwright install --with-deps
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: release-e2e-results
@@ -159,7 +159,7 @@ jobs:
           rules_file_name: '.zap/rules.tsv'
           cmd_options: '-l WARN'
           artifact_name: zap-staging-report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: zap-staging-reports

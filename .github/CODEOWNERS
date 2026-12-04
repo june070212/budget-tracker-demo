@@ -1,4 +1,4 @@
-# Replace @june070212 with the repository's responsible GitHub user or team before enforcing review rules.
+# Code owners review every change before it merges to main.
 * @june070212
 /.github/ @june070212
 /infra/ @june070212

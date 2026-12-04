@@ -13,25 +13,52 @@ export class StaleTransactionError extends Error {
   }
 }
 
-export async function saveTransaction(input: TransactionInput, categories: Category[], currency: string, existing?: Transaction): Promise<Transaction> {
+export async function saveTransaction(
+  input: TransactionInput,
+  categories: Category[],
+  currency: string,
+  existing?: Transaction,
+): Promise<Transaction> {
   const errors = validateTransactionInput(input, categories, currency);
   if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
-  const category = categories.find((item) => item.id === input.categoryId && item.kind === input.kind);
+  const category = categories.find(
+    (item) => item.id === input.categoryId && item.kind === input.kind,
+  );
   if (!category) throw new Error('Choose a valid category for this transaction type.');
   const now = new Date().toISOString();
   const amountMinor = parseMoney(input.amount, currency);
   return db.transaction('rw', db.transactions, db.categories, async () => {
     const storedCategory = await db.categories.get(category.id);
-    if (!storedCategory || storedCategory.kind !== input.kind) throw new Error('This category is no longer available. Reload and try again.');
+    if (!storedCategory || storedCategory.kind !== input.kind)
+      throw new Error('This category is no longer available. Reload and try again.');
     let next: Transaction;
     if (existing) {
       const stored = await db.transactions.get(existing.id);
       if (!stored) throw new StaleTransactionError();
       const current = decodeTransaction(stored);
       if ((current.revision ?? 1) !== (existing.revision ?? 1)) throw new StaleTransactionError();
-      next = { ...existing, kind: input.kind, amountMinor, categoryId: input.categoryId, date: input.date, note: input.note, revision: (current.revision ?? 1) + 1, updatedAt: now };
+      next = {
+        ...existing,
+        kind: input.kind,
+        amountMinor,
+        categoryId: input.categoryId,
+        date: input.date,
+        note: input.note,
+        revision: (current.revision ?? 1) + 1,
+        updatedAt: now,
+      };
     } else {
-      next = { id: crypto.randomUUID(), kind: input.kind, amountMinor, categoryId: input.categoryId, date: input.date, note: input.note, revision: 1, createdAt: now, updatedAt: now };
+      next = {
+        id: crypto.randomUUID(),
+        kind: input.kind,
+        amountMinor,
+        categoryId: input.categoryId,
+        date: input.date,
+        note: input.note,
+        revision: 1,
+        createdAt: now,
+        updatedAt: now,
+      };
     }
     await db.transactions.put(encodeTransaction(next));
     return next;

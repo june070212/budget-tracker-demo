@@ -6,20 +6,37 @@ import { calculateBudgetProgress, type CategoryBudgetProgress } from '../domain/
 import { isValidMonth } from '../domain/dates';
 import { validateBudgetInput, type BudgetInput } from '../domain/budgetValidation';
 
-export async function saveMonthlyBudget(input: BudgetInput, categories: Category[], currency: string): Promise<CategoryBudget> {
+export async function saveMonthlyBudget(
+  input: BudgetInput,
+  categories: Category[],
+  currency: string,
+): Promise<CategoryBudget> {
   const validation = validateBudgetInput(input, categories, currency);
   if (validation) throw new Error(validation);
-  const category = categories.find((item) => item.id === input.categoryId && item.kind === 'expense');
+  const category = categories.find(
+    (item) => item.id === input.categoryId && item.kind === 'expense',
+  );
   if (!category) throw new Error('Choose a valid expense category.');
   const amountMinor = parseMoney(input.amount, currency);
   const now = new Date().toISOString();
   return db.transaction('rw', db.budgets, db.categories, async () => {
     const storedCategory = await db.categories.get(category.id);
-    if (!storedCategory || storedCategory.kind !== 'expense') throw new Error('This category is no longer available. Reload and try again.');
-    const existing = await db.budgets.where('[month+categoryId]').equals([input.month, input.categoryId]).first();
+    if (!storedCategory || storedCategory.kind !== 'expense')
+      throw new Error('This category is no longer available. Reload and try again.');
+    const existing = await db.budgets
+      .where('[month+categoryId]')
+      .equals([input.month, input.categoryId])
+      .first();
     const next: CategoryBudget = existing
       ? { ...decodeBudget(existing), amountMinor, updatedAt: now }
-      : { id: crypto.randomUUID(), month: input.month, categoryId: input.categoryId, amountMinor, createdAt: now, updatedAt: now };
+      : {
+          id: crypto.randomUUID(),
+          month: input.month,
+          categoryId: input.categoryId,
+          amountMinor,
+          createdAt: now,
+          updatedAt: now,
+        };
     await db.budgets.put(encodeBudget(next));
     return next;
   });

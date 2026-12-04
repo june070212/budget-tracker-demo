@@ -39,7 +39,8 @@ function scaleFor(digits: number): bigint {
 export function parseMoney(input: string, currency: string): bigint {
   const digits = currencyDefinition(currency).fractionDigits;
   const normalized = input.trim();
-  const pattern = digits === 0 ? /^(0|[1-9]\d*)$/ : new RegExp(`^(0|[1-9]\\d*)(?:\\.(\\d{1,${digits}}))?$`);
+  const pattern =
+    digits === 0 ? /^(0|[1-9]\d*)$/ : new RegExp(`^(0|[1-9]\\d*)(?:\\.(\\d{1,${digits}}))?$`);
   const match = pattern.exec(normalized);
   if (!match) throw new Error(`Enter an amount with no more than ${digits} decimal places.`);
   const whole = BigInt(match[1]);
@@ -49,7 +50,8 @@ export function parseMoney(input: string, currency: string): bigint {
 }
 
 export function formatMoney(amountMinor: bigint, currency: string, locale = 'en-US'): string {
-  if (typeof amountMinor !== 'bigint') throw new TypeError('Money amounts must be bigint minor units.');
+  if (typeof amountMinor !== 'bigint')
+    throw new TypeError('Money amounts must be bigint minor units.');
   const { fractionDigits } = currencyDefinition(currency);
   const scale = scaleFor(fractionDigits);
   const negative = amountMinor < BigInt('0');
@@ -57,20 +59,29 @@ export function formatMoney(amountMinor: bigint, currency: string, locale = 'en-
   const whole = absolute / scale;
   const remainder = absolute % scale;
   const formatter = new Intl.NumberFormat(locale, {
-    style: 'currency', currency, minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits,
+    style: 'currency',
+    currency,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   });
   if (fractionDigits === 0) return formatter.format(negative ? -whole : whole);
   const signedWhole = negative ? -(whole === BigInt('0') ? BigInt('1') : whole) : whole;
   const parts = formatter.formatToParts(signedWhole);
-  const integerParts = new Intl.NumberFormat(locale, { useGrouping: true }).formatToParts(whole)
+  const integerParts = new Intl.NumberFormat(locale, { useGrouping: true })
+    .formatToParts(whole)
     .filter((part) => part.type === 'integer' || part.type === 'group');
   let integerIndex = 0;
   const fraction = remainder.toString().padStart(fractionDigits, '0');
   const digitFormatter = new Intl.NumberFormat(locale, { useGrouping: false });
-  const localizedFraction = Array.from(fraction, (digit) => digitFormatter.format(BigInt(digit))).join('');
-  return parts.map((part) => {
-    if (part.type === 'fraction') return localizedFraction;
-    if (part.type === 'integer' || part.type === 'group') return integerParts[integerIndex++]?.value ?? '';
-    return part.value;
-  }).join('');
+  const localizedFraction = Array.from(fraction, (digit) =>
+    digitFormatter.format(BigInt(digit)),
+  ).join('');
+  return parts
+    .map((part) => {
+      if (part.type === 'fraction') return localizedFraction;
+      if (part.type === 'integer' || part.type === 'group')
+        return integerParts[integerIndex++]?.value ?? '';
+      return part.value;
+    })
+    .join('');
 }

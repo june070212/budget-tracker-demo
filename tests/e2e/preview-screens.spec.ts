@@ -7,10 +7,16 @@ async function finishSetup(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
 }
 
-test('approved setup and all primary preview screens are reachable in the shared navigation', async ({ page }) => {
+test('approved setup and all primary preview screens are reachable in the shared navigation', async ({
+  page,
+}) => {
   await page.goto('/setup');
-  await expect(page.getByRole('heading', { name: 'A clearer picture of your money.' })).toBeVisible();
-  await expect(page.getByText('Your records stay in this browser. No account or bank connection needed.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'A clearer picture of your money.' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Your records stay in this browser. No account or bank connection needed.'),
+  ).toBeVisible();
   await page.getByRole('searchbox', { name: 'Currency' }).fill('USD');
   await page.getByRole('button', { name: /Start tracking/ }).click();
   await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();

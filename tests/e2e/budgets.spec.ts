@@ -37,7 +37,9 @@ test('creates, edits and deletes a monthly limit using keyboard controls', async
   await expect(foodCard.getByText('Unbudgeted')).toBeVisible();
 });
 
-test('refreshes spent progress from transactions and starts each month without inherited limits', async ({ page }) => {
+test('refreshes spent progress from transactions and starts each month without inherited limits', async ({
+  page,
+}) => {
   await startApp(page);
   const foodCard = page.locator('[aria-labelledby="budget-food"]');
   await foodCard.getByRole('button', { name: 'Set limit' }).click();
@@ -46,12 +48,17 @@ test('refreshes spent progress from transactions and starts each month without i
   await expect(foodCard.getByText('Within budget')).toBeVisible();
 
   await page.getByRole('link', { name: 'Transactions' }).click();
-  await page.getByRole('button', { name: /Add transaction/ }).first().click();
+  await page
+    .getByRole('button', { name: /Add transaction/ })
+    .first()
+    .click();
   await page.getByLabel('Amount').fill('80.00');
   await page.getByLabel('Category').selectOption('food');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await page.getByRole('link', { name: 'Budgets' }).click();
-  await expect(page.locator('[aria-labelledby="budget-food"]').getByText('Approaching limit')).toBeVisible();
+  await expect(
+    page.locator('[aria-labelledby="budget-food"]').getByText('Approaching limit'),
+  ).toBeVisible();
   await expect(page.locator('[aria-labelledby="budget-food"]').getByText('$80.00')).toBeVisible();
 
   await page.getByRole('button', { name: 'Next month' }).click();
@@ -60,7 +67,10 @@ test('refreshes spent progress from transactions and starts each month without i
   await expect(nextFood.getByText('$0.00')).toBeVisible();
 });
 
-test('another tab receives progress updates after transaction create, edit and delete', async ({ page, context }) => {
+test('another tab receives progress updates after transaction create, edit and delete', async ({
+  page,
+  context,
+}) => {
   await startApp(page);
   const foodCard = page.locator('[aria-labelledby="budget-food"]');
   await foodCard.getByRole('button', { name: 'Set limit' }).click();
@@ -73,7 +83,10 @@ test('another tab receives progress updates after transaction create, edit and d
   await expect(otherFood.getByText('Within budget')).toBeVisible();
 
   await page.getByRole('link', { name: 'Transactions' }).click();
-  await page.getByRole('button', { name: /Add transaction/ }).first().click();
+  await page
+    .getByRole('button', { name: /Add transaction/ })
+    .first()
+    .click();
   await page.getByLabel('Amount').fill('80.00');
   await page.getByLabel('Category').selectOption('food');
   await page.getByRole('button', { name: 'Save transaction' }).click();

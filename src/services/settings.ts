@@ -24,7 +24,9 @@ export async function updateCurrency(currency: string): Promise<Settings> {
     if (!settings) throw new Error('Complete currency setup before changing settings.');
     if (settings.currency === currency) return settings;
     if ((await db.transactions.count()) || (await db.budgets.count())) {
-      throw new Error('Currency is locked after a transaction or budget is saved. No conversion was made.');
+      throw new Error(
+        'Currency is locked after a transaction or budget is saved. No conversion was made.',
+      );
     }
     const updated = { ...settings, currency, updatedAt: new Date().toISOString() };
     await db.settings.put(updated);

@@ -12,7 +12,9 @@ test('first-run currency setup opens the empty local overview', async ({ page })
 });
 
 test('shows a useful error when browser storage is unavailable', async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(globalThis, 'indexedDB', { value: undefined }));
+  await page.addInitScript(() =>
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined }),
+  );
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('Browser storage isn’t available');
   await expect(page.getByRole('button', { name: 'Retry storage check' })).toBeVisible();

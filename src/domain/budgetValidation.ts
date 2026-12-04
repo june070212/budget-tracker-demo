@@ -8,12 +8,19 @@ export interface BudgetInput {
   amount: string;
 }
 
-export function validateBudgetInput(input: BudgetInput, categories: Category[], currency: string): string | undefined {
+export function validateBudgetInput(
+  input: BudgetInput,
+  categories: Category[],
+  currency: string,
+): string | undefined {
   if (!isValidMonth(input.month)) return 'Choose a valid calendar month.';
-  const category = categories.find((item) => item.id === input.categoryId && item.kind === 'expense');
+  const category = categories.find(
+    (item) => item.id === input.categoryId && item.kind === 'expense',
+  );
   if (!category) return 'Choose a valid expense category.';
   try {
-    if (parseMoney(input.amount, currency) <= BigInt('0')) return 'Budget limit must be greater than zero.';
+    if (parseMoney(input.amount, currency) <= BigInt('0'))
+      return 'Budget limit must be greater than zero.';
   } catch (error) {
     return error instanceof Error ? error.message : 'Enter a valid budget amount.';
   }

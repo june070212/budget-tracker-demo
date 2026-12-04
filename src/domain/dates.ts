@@ -8,7 +8,9 @@ export function isValidDate(value: string): boolean {
   const month = Number(match[2]);
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 export function isValidMonth(value: string): boolean {
@@ -30,12 +32,16 @@ export function monthBounds(month: string): { start: string; endExclusive: strin
   const [yearText, monthText] = month.split('-');
   const year = Number(yearText);
   const monthNumber = Number(monthText);
-  const next = monthNumber === 12 ? `${String(year + 1).padStart(4, '0')}-01` : `${yearText}-${String(monthNumber + 1).padStart(2, '0')}`;
+  const next =
+    monthNumber === 12
+      ? `${String(year + 1).padStart(4, '0')}-01`
+      : `${yearText}-${String(monthNumber + 1).padStart(2, '0')}`;
   return { start: `${month}-01`, endExclusive: `${next}-01` };
 }
 
 export function shiftMonth(month: string, offset: number): string {
-  if (!isValidMonth(month) || !Number.isInteger(offset)) throw new Error('A valid month and integer offset are required.');
+  if (!isValidMonth(month) || !Number.isInteger(offset))
+    throw new Error('A valid month and integer offset are required.');
   const [year, value] = month.split('-').map(Number);
   const shifted = new Date(Date.UTC(year, value - 1 + offset, 1));
   return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}`;

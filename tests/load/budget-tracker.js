@@ -29,7 +29,8 @@ export default function () {
   });
   const successful = check(response, {
     'staging route returns HTTP 200': (result) => result.status === 200,
-    'route returns the Budget Tracker application shell': (result) => result.body.includes('<div id="root">'),
+    'route returns the Budget Tracker application shell': (result) =>
+      result.body.includes('<div id="root">'),
   });
   failedRequests.add(!successful);
   sleep(1);

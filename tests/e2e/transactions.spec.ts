@@ -15,7 +15,12 @@ function nextLeapDay() {
   return { leapDate: `${year}-02-29`, followingDate: `${year}-03-01`, year };
 }
 
-async function createTransaction(page: Page, amount: string, date?: string, kind: 'expense' | 'income' = 'expense') {
+async function createTransaction(
+  page: Page,
+  amount: string,
+  date?: string,
+  kind: 'expense' | 'income' = 'expense',
+) {
   const add = page.getByRole('button', { name: /Add transaction/ }).first();
   await add.click();
   if (kind === 'income') await page.getByRole('button', { name: 'Income', exact: true }).click();
@@ -55,7 +60,9 @@ test('creates, moves between months, survives reload and confirms deletion', asy
   await expect(page.getByText('No transactions yet')).toBeVisible();
 });
 
-test('filters income and expenses and exports exact bigint minor-unit strings', async ({ page }) => {
+test('filters income and expenses and exports exact bigint minor-unit strings', async ({
+  page,
+}) => {
   await startApp(page);
   await createTransaction(page, '999999999999999999.99');
   await createTransaction(page, '750.00', undefined, 'income');
@@ -74,15 +81,22 @@ test('filters income and expenses and exports exact bigint minor-unit strings', 
   if (!stream) throw new Error('Expected the browser to provide the exported file.');
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-  const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { transactions: Array<{ amountMinor: string }> };
-  expect(payload.transactions.find((item) => item.amountMinor.length > 10)?.amountMinor).toBe('99999999999999999999');
+  const payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+    transactions: Array<{ amountMinor: string }>;
+  };
+  expect(payload.transactions.find((item) => item.amountMinor.length > 10)?.amountMinor).toBe(
+    '99999999999999999999',
+  );
 });
 
 test('paginates transaction history without dropping rows', async ({ page }) => {
   test.setTimeout(90_000);
   await startApp(page);
   for (let count = 0; count < 21; count += 1) {
-    await page.getByRole('button', { name: /Add transaction/ }).first().click();
+    await page
+      .getByRole('button', { name: /Add transaction/ })
+      .first()
+      .click();
     await page.getByLabel('Amount').fill(`${count + 1}.00`);
     await page.getByRole('button', { name: 'Save transaction' }).click();
   }
@@ -93,7 +107,10 @@ test('paginates transaction history without dropping rows', async ({ page }) => 
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(1);
 });
 
-test('a stale edit from another tab is rejected without losing the user’s changes', async ({ page, context }) => {
+test('a stale edit from another tab is rejected without losing the user’s changes', async ({
+  page,
+  context,
+}) => {
   await startApp(page);
   await createTransaction(page, '18.50');
   const secondTab = await context.newPage();
@@ -111,14 +128,19 @@ test('a stale edit from another tab is rejected without losing the user’s chan
   await expect(secondTab.getByLabel('Note')).toHaveValue('Unsaved competing change');
 });
 
-test('keeps entered financial values out of the URL, console and network requests', async ({ page }) => {
+test('keeps entered financial values out of the URL, console and network requests', async ({
+  page,
+}) => {
   await startApp(page);
   const privateMarker = 'private-transaction-marker-7129';
   const requests: string[] = [];
   const consoleOutput: string[] = [];
   page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
   page.on('console', (message) => consoleOutput.push(message.text()));
-  await page.getByRole('button', { name: /Add transaction/ }).first().click();
+  await page
+    .getByRole('button', { name: /Add transaction/ })
+    .first()
+    .click();
   await page.getByLabel('Amount').fill('1234.56');
   await page.getByLabel('Note').fill(privateMarker);
   await page.getByRole('button', { name: 'Save transaction' }).click();
@@ -136,7 +158,10 @@ test('keeps entered financial values out of the URL, console and network request
 
 test('shows an accessible amount error and keeps the entry form open', async ({ page }) => {
   await startApp(page);
-  await page.getByRole('button', { name: /Add transaction/ }).first().click();
+  await page
+    .getByRole('button', { name: /Add transaction/ })
+    .first()
+    .click();
   await page.getByLabel('Amount').fill('2.001');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.getByRole('alert')).toContainText('decimal places');
@@ -149,6 +174,9 @@ test('prepared users can save within 60 seconds at a 390px mobile viewport', asy
   const started = Date.now();
   await createTransaction(page, '25.50');
   expect(Date.now() - started).toBeLessThan(60_000);
-  const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+  const dimensions = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width);
 });

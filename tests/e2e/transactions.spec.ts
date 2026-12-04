@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startApp(page: Page) {
   await page.goto('/');
-  if (await page.getByRole('searchbox', { name: 'Currency' }).count()) {
-    await page.getByRole('searchbox', { name: 'Currency' }).fill('USD');
+  if (await page.getByRole('combobox', { name: 'Currency' }).count()) {
+    await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
     await page.getByRole('button', { name: /Start tracking/ }).click();
   }
   await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible();

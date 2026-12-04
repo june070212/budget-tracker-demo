@@ -2,10 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startApp(page: Page) {
   await page.goto('/');
-  await page.getByRole('searchbox', { name: 'Currency' }).fill('USD');
+  await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
   await page.getByLabel('Number and date format').selectOption('en-US');
   await page.getByRole('button', { name: /Start tracking/ }).click();
-  await expect(page.getByRole('heading', { name: 'Your monthly overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
 }
 
 test('settings explain browser-local storage and prepare a private JSON download', async ({
@@ -76,7 +76,7 @@ test('typed erase confirms once and resets another open tab without sharing reco
   await startApp(page);
   const secondTab = await context.newPage();
   await secondTab.goto('/');
-  await expect(secondTab.getByRole('heading', { name: 'Your monthly overview' })).toBeVisible();
+  await expect(secondTab.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Erase all local data' }).click();
   const dialog = page.getByRole('dialog', { name: 'Erase all local data?' });

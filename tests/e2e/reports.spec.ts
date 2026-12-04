@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function chooseCurrency(page: Page, code: 'USD' | 'JPY' | 'KWD' = 'USD') {
   await page.goto('/');
-  const currency = page.getByRole('searchbox', { name: 'Currency' });
+  const currency = page.getByRole('combobox', { name: 'Currency' });
   if (await currency.count()) {
     await currency.fill(code);
     await page.getByRole('button', { name: /Start tracking/ }).click();

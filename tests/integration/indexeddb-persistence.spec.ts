@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 
 async function initializeApplication(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await expect(page.getByRole('searchbox', { name: 'Currency' })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Currency' }).fill('USD');
+  await expect(page.getByRole('combobox', { name: 'Currency' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
   await page.getByRole('button', { name: /Start tracking/ }).click();
-  await expect(page.getByRole('heading', { name: 'Your monthly overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
 }
 
 test('application services persist exact financial records in native browser IndexedDB', async ({

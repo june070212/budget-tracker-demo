@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../data/db';
 import { decodeTransaction } from '../../data/records';
-import type { Category, Transaction, TransactionKind } from '../../domain/models';
+import type { Transaction, TransactionKind } from '../../domain/models';
 import { monthForDate, shiftMonth } from '../../domain/dates';
 import { formatMoney } from '../../domain/money';
 import { downloadJsonExport } from '../../services/data';

@@ -1,6 +1,6 @@
-# Replace @OWNER with the repository's responsible GitHub user or team before enforcing review rules.
-* @OWNER
-/.github/ @OWNER
-/infra/ @OWNER
-/src/auth/ @OWNER
-/src/features/auth/ @OWNER
+# Code owners review every change before it merges to main.
+* @june070212
+/.github/ @june070212
+/infra/ @june070212
+/src/auth/ @june070212
+/src/features/auth/ @june070212

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('first-run currency setup opens the empty local overview', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/setup$/);
-  await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
   await expect(page.getByText('2 decimal places')).toBeVisible();
   await page.getByLabel('Number and date format').selectOption('en-GB');
   await page.getByRole('button', { name: /Start tracking/ }).click();

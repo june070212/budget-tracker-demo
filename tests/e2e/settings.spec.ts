@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startApp(page: Page) {
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
   await page.getByLabel('Number and date format').selectOption('en-US');
   await page.getByRole('button', { name: /Start tracking/ }).click();
   await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();

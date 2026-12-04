@@ -2,11 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function chooseCurrency(page: Page, code: 'USD' | 'JPY' | 'KWD' = 'USD') {
   await page.goto('/');
-  const currency = page.getByRole('combobox', { name: 'Currency' });
-  if (await currency.count()) {
-    await currency.fill(code);
-    await page.getByRole('button', { name: /Start tracking/ }).click();
-  }
+  await page.getByLabel('Currency', { exact: true }).fill(code);
+  await page.getByRole('button', { name: /Start tracking/ }).click();
   await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
 }
 
@@ -15,7 +12,10 @@ async function addTransaction(
   amount: string,
   options: { date?: string; kind?: 'expense' | 'income'; category?: string } = {},
 ) {
-  await page.getByRole('link', { name: 'Transactions' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Transactions', exact: true })
+    .click();
   await page
     .getByRole('button', { name: /Add transaction/ })
     .first()
@@ -58,7 +58,10 @@ for (const zone of [
       const dates = await localMonthDates(page);
       await addTransaction(page, '11.00', { date: dates.previousLast });
       await addTransaction(page, '22.00', { date: dates.currentFirst, category: 'housing' });
-      await page.getByRole('link', { name: 'Reports' }).click();
+      await page
+        .getByRole('navigation', { name: 'Main navigation' })
+        .getByRole('link', { name: 'Reports', exact: true })
+        .click();
 
       const metrics = page.locator('.report-metrics article');
       await expect(metrics.nth(1)).toContainText('22.00');
@@ -87,7 +90,10 @@ test('shows exact monthly snapshots, negative savings, category ranking and acce
   await addTransaction(page, '9007199254740993.00', { category: 'housing' });
   await addTransaction(page, '0.01', { category: 'food' });
   await addTransaction(page, '0.02', { category: 'transport' });
-  await page.getByRole('link', { name: 'Reports' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Reports', exact: true })
+    .click();
 
   const metrics = page.locator('.report-metrics article');
   await expect(metrics.nth(1)).toContainText('9,007,199,254,740,993.03');
@@ -125,7 +131,10 @@ test('shows exact monthly snapshots, negative savings, category ranking and acce
 test('reports JPY whole-unit totals without rounding', async ({ page }) => {
   await chooseCurrency(page, 'JPY');
   await addTransaction(page, '9007199254740993', { category: 'housing' });
-  await page.getByRole('link', { name: 'Reports' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Reports', exact: true })
+    .click();
   await expect(page.locator('.report-metrics article').nth(1)).toContainText(
     '9,007,199,254,740,993',
   );
@@ -137,7 +146,10 @@ test('reports KWD three-decimal income, expenses, savings and rate exactly', asy
   await chooseCurrency(page, 'KWD');
   await addTransaction(page, '1.234', { category: 'housing' });
   await addTransaction(page, '5.678', { kind: 'income', category: 'salary' });
-  await page.getByRole('link', { name: 'Reports' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Reports', exact: true })
+    .click();
   const metrics = page.locator('.report-metrics article');
   await expect(metrics.nth(0)).toContainText('5.678');
   await expect(metrics.nth(1)).toContainText('1.234');
@@ -147,7 +159,10 @@ test('reports KWD three-decimal income, expenses, savings and rate exactly', asy
 
 test('renders deterministic empty-month chart and zero-income explanations', async ({ page }) => {
   await chooseCurrency(page);
-  await page.getByRole('link', { name: 'Reports' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Reports', exact: true })
+    .click();
   await expect(page.getByText(/No expenses recorded this month/)).toBeVisible();
   await expect(page.locator('.report-metrics article').nth(3)).toContainText('Not available');
   await expect(page.locator('.coverage-banner')).toContainText(

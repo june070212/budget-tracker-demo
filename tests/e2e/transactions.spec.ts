@@ -2,11 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startApp(page: Page) {
   await page.goto('/');
-  if (await page.getByRole('combobox', { name: 'Currency' }).count()) {
-    await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
-    await page.getByRole('button', { name: /Start tracking/ }).click();
-  }
-  await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible();
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
+  await page.getByRole('button', { name: /Start tracking/ }).click();
+  await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Transactions', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
 }
 
 function nextLeapDay() {
@@ -70,7 +73,7 @@ for (const { currency, amount, expected } of [
 ]) {
   test(`editing a ${currency} transaction preserves its exact amount`, async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('combobox', { name: 'Currency' }).fill(currency);
+    await page.getByLabel('Currency', { exact: true }).fill(currency);
     await page.getByRole('button', { name: /Start tracking/ }).click();
     await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
     await page.goto('/transactions');
@@ -86,7 +89,7 @@ for (const { currency, amount, expected } of [
 
 test('exports exact stored transaction and budget amounts', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Currency' }).fill('USD');
+  await page.getByLabel('Currency', { exact: true }).fill('USD');
   await page.getByRole('button', { name: /Start tracking/ }).click();
   await expect(page.getByRole('heading', { name: 'Monthly overview' })).toBeVisible();
   await page.goto('/transactions');
@@ -156,7 +159,10 @@ test('paginates transaction history without dropping rows', async ({ page }) => 
   }
   await expect(page.getByText('Page 1 of 2')).toBeVisible();
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(20);
-  await page.getByRole('button', { name: 'Next' }).click();
+  await page
+    .getByRole('navigation', { name: 'Transaction pages' })
+    .getByRole('button', { name: 'Next', exact: true })
+    .click();
   await expect(page.getByText('Page 2 of 2')).toBeVisible();
   await expect(page.locator('.transaction-table tbody tr')).toHaveCount(1);
 });

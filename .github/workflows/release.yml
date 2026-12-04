@@ -116,9 +116,48 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  staging-deploy:
+    name: Deploy staging (GitHub Pages)
+    needs: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: staging
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build for the Pages sub-path
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+        run: npm run build
+      - name: Serve client routes with HTTP 200
+        run: |
+          for route in setup summary transactions budgets reports settings; do
+            mkdir -p "dist/$route" && cp dist/index.html "dist/$route/index.html"
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
   load:
     name: Staging load test
-    needs: e2e
+    needs: staging-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: staging
@@ -129,17 +168,17 @@ jobs:
       - uses: grafana/setup-k6-action@v1
       - name: Validate dedicated HTTPS staging URL
         env:
-          BASE_URL: ${{ secrets.STAGING_URL }}
+          BASE_URL: ${{ needs.staging-deploy.outputs.url }}
         run: |
-          node --input-type=module -e 'const u = new URL(process.env.BASE_URL); if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash || !/(^|[.-])staging([.-]|$)/i.test(u.hostname)) process.exit(1);'
+          node --input-type=module -e 'const u = new URL(process.env.BASE_URL); if (u.protocol !== "https:" || u.search || u.hash || !((/(^|[.-])staging([.-]|$)/i.test(u.hostname) && u.pathname === "/") || (u.hostname === `${process.env.GITHUB_REPOSITORY_OWNER}.github.io` && u.pathname === `/${process.env.GITHUB_REPOSITORY.split("/")[1]}/`))) process.exit(1);'
       - name: Ramp static application routes at staging
         env:
-          BASE_URL: ${{ secrets.STAGING_URL }}
+          BASE_URL: ${{ needs.staging-deploy.outputs.url }}
         run: npm run test:load
 
   dast:
     name: OWASP ZAP staging DAST
-    needs: e2e
+    needs: staging-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
@@ -149,16 +188,17 @@ jobs:
           persist-credentials: false
       - name: Require dedicated HTTPS staging host
         env:
-          STAGING_URL: ${{ secrets.STAGING_URL }}
+          STAGING_URL: ${{ needs.staging-deploy.outputs.url }}
         run: |
-          node --input-type=module -e 'const u = new URL(process.env.STAGING_URL); if (u.protocol !== "https:" || u.pathname !== "/" || u.search || u.hash || !/(^|[.-])staging([.-]|$)/i.test(u.hostname)) process.exit(1);'
+          node --input-type=module -e 'const u = new URL(process.env.STAGING_URL); if (u.protocol !== "https:" || u.search || u.hash || !((/(^|[.-])staging([.-]|$)/i.test(u.hostname) && u.pathname === "/") || (u.hostname === `${process.env.GITHUB_REPOSITORY_OWNER}.github.io` && u.pathname === `/${process.env.GITHUB_REPOSITORY.split("/")[1]}/`))) process.exit(1);'
       - name: Scan only the configured staging application
         uses: zaproxy/action-baseline@v0.15.0
         with:
-          target: ${{ secrets.STAGING_URL }}
+          target: ${{ needs.staging-deploy.outputs.url }}
           rules_file_name: '.zap/rules.tsv'
           cmd_options: '-l WARN'
           artifact_name: zap-staging-report
+          allow_issue_writing: false
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -174,7 +214,7 @@ jobs:
   production-approval:
     name: Production approval gate (deployment not configured)
     if: github.ref == 'refs/heads/main'
-    needs: [quality, integration, build, e2e, load, dast]
+    needs: [quality, integration, build, e2e, staging-deploy, load, dast]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: production
